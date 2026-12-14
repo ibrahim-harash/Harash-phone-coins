@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>حرش فون - متجر العملة والمنتجات</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0b0d12;
@@ -136,22 +137,74 @@
       color: var(--text);
       font-size: 14px;
     }
-    .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .msg { font-size: 13px; margin-top: 8px; min-height: 18px; word-break: break-word; }
     .msg.err { color: var(--red); }
     .msg.ok { color: var(--green); }
 
     .container {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 16px 48px;
+      padding: 18px 16px 48px;
     }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
+
+    /* بطاقة شحن شام كاش البارزة في الأعلى */
+    .shamcash-banner {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .shamcash-banner {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .action-row {
+        justify-content: center;
+      }
+    }
+    .qr-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .qr-box {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box canvas {
+      width: 150px !important;
+      height: 150px !important;
+    }
+    .addr-code {
+      background: var(--card-2);
+      border: 1px dashed rgba(245, 185, 66, 0.45);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+      color: var(--gold);
+      margin: 8px 0 12px;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
     .rate-header {
       display: flex;
       align-items: center;
@@ -161,13 +214,13 @@
       margin-bottom: 14px;
     }
     .rate-val {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 900;
       color: var(--gold);
     }
     .chart-wrap {
       position: relative;
-      height: 240px;
+      height: 220px;
       width: 100%;
     }
     .section-title {
@@ -260,10 +313,10 @@
       <form id="authForm">
         <div class="field">
           <label>اسم المستخدم (بالإنجليزية بدون فراغات)</label>
-          <input type="text" id="usernameInput" placeholder="مثال: ahmed_99" required />
+          <input type="text" id="usernameInput" placeholder="مثال: ibrahim_123" required />
         </div>
         <div class="field">
-          <label>كلمة السر</label>
+          <label>كلمة السر (6 أحرف أو أكثر)</label>
           <input type="password" id="passwordInput" placeholder="••••••••" required />
         </div>
         <button type="submit" class="btn btn-gold" style="width:100%; padding:11px;" id="authSubmitBtn">
@@ -291,7 +344,31 @@
   </header>
 
   <main class="container">
-    <!-- لوحة المخطط البياني لسعر العملة -->
+    <!-- 1. قسم شحن الرصيد عبر شام كاش بمكان بارز ومباشر -->
+    <section class="panel" id="topupSection">
+      <div class="shamcash-banner">
+        <div class="qr-card">
+          <div class="qr-box">
+            <canvas id="shamCashQrCanvas"></canvas>
+          </div>
+          <button type="button" class="btn btn-gold" id="downloadQrBtn">تنزيل صورة QR</button>
+        </div>
+
+        <div>
+          <h2 style="margin:0 0 6px; font-size:18px; color:var(--gold);">تحويل الرصيد وشحن العملة عبر شام كاش</h2>
+          <p style="margin:0; color:var(--muted); font-size:13px; line-height:1.5;">
+            حوّل المبلغ إلى حساب شام كاش عبر مسح الباركود أو تنزيل صورته أو نسخ العنوان أدناه، ثم أكد التحويل على واتساب ليتم إضافة العملات إلى حسابك:
+          </p>
+          <div class="addr-code" id="shamCashAddressText">4393bb02ec649e5200ee49ecf154d4dc</div>
+          <div class="action-row">
+            <button type="button" class="btn btn-outline" id="copyAddrBtn">نسخ العنوان</button>
+            <button type="button" class="btn btn-outline" id="topupWhatsappBtn">تأكيد التحويل عبر واتساب</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. لوحة المخطط البياني لسعر العملة -->
     <section class="panel">
       <div class="rate-header">
         <div>
@@ -305,7 +382,7 @@
       </div>
     </section>
 
-    <!-- المنتجات المعروضة بسعر عملة حرش فون فقط -->
+    <!-- 3. المنتجات المعروضة بسعر عملة حرش فون فقط -->
     <section>
       <div class="section-title">
         <span>منتجات حرش فون</span>
@@ -331,16 +408,17 @@
       doc,
       setDoc,
       getDoc,
-      updateDoc,
-      addDoc,
       collection,
       onSnapshot,
       query,
       orderBy,
       limit,
-      increment,
+      runTransaction,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+    const WHATSAPP_NUMBER = "963945682363";
+    const SHAMCASH_ADDRESS = "4393bb02ec649e5200ee49ecf154d4dc";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCHH51wBNe9BwDrZsmQerXwRznDtg_Fj3A",
@@ -367,6 +445,7 @@
     const authSubmitBtn = document.getElementById("authSubmitBtn");
     const authMsg = document.getElementById("authMsg");
     const toastBox = document.getElementById("toastBox");
+    const qrCanvas = document.getElementById("shamCashQrCanvas");
 
     function showToast(text) {
       toastBox.textContent = text;
@@ -375,9 +454,46 @@
       showToast._t = setTimeout(() => { toastBox.style.display = "none"; }, 3000);
     }
 
+    if (window.QRCode && qrCanvas) {
+      QRCode.toCanvas(qrCanvas, SHAMCASH_ADDRESS, {
+        width: 220,
+        margin: 2,
+        color: {
+          dark: "#0b0d12",
+          light: "#ffffff"
+        }
+      });
+    }
+
+    document.getElementById("downloadQrBtn").addEventListener("click", () => {
+      if (!qrCanvas) return;
+      const link = document.createElement("a");
+      link.download = "shamcash-harash-phone-qr.png";
+      link.href = qrCanvas.toDataURL("image/png");
+      link.click();
+      showToast("تم تنزيل صورة QR الخاصة بشام كاش");
+    });
+
+    document.getElementById("copyAddrBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(SHAMCASH_ADDRESS);
+        showToast("تم نسخ عنوان شام كاش");
+      } catch {
+        showToast("انسخ العنوان يدوياً من المربع");
+      }
+    });
+
+    document.getElementById("topupWhatsappBtn").addEventListener("click", () => {
+      const uname = currentUserData?.username || "زبون";
+      const txt =
+        `مرحباً حرش فون، قمت بتحويل مبلغ إلى حساب شام كاش (${SHAMCASH_ADDRESS}) لشحن رصيد العملة:\n` +
+        `• اسم المستخدم: @${uname}`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(txt)}`, "_blank");
+    });
+
     function usernameToInternalEmail(username) {
       const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
-      return `${clean}@harashphone.local`;
+      return `${clean}@harashphone.com`;
     }
 
     tabLogin.addEventListener("click", () => {
@@ -410,6 +526,12 @@
         return;
       }
 
+      if (pass.length < 6) {
+        authMsg.className = "msg err";
+        authMsg.textContent = "كلمة السر يجب أن تكون 6 أحرف أو أكثر.";
+        return;
+      }
+
       const internalEmail = usernameToInternalEmail(rawUser);
 
       try {
@@ -436,8 +558,17 @@
           authMsg.textContent = "تم تسجيل الدخول بنجاح!";
         }
       } catch (err) {
+        console.error(err);
         authMsg.className = "msg err";
-        authMsg.textContent = "خطأ في اسم المستخدم أو كلمة السر.";
+        if (err.code === "auth/operation-not-allowed") {
+          authMsg.textContent = "فعّل خيار Email/Password في Firebase Authentication.";
+        } else if (err.code === "auth/email-already-in-use") {
+          authMsg.textContent = "هذا الحساب مسجل مسبقاً، جرّب تسجيل الدخول.";
+        } else if (err.code === "auth/weak-password") {
+          authMsg.textContent = "كلمة السر ضعيفة، استخدم 6 أحرف أو أكثر.";
+        } else {
+          authMsg.textContent = `خطأ: ${err.code || "تعذر إتمام العملية"}`;
+        }
       }
     });
 
@@ -454,7 +585,6 @@
 
       authScreen.style.display = "none";
 
-      // إذا كان الأدمن سجل دخول عبر الإيميل المباشر
       if (user.email === "harash@gmail.com") {
         const adminRef = doc(db, "users", "admin_harash");
         const snap = await getDoc(adminRef);
@@ -620,30 +750,56 @@
 
     async function buyProduct(productId, productName, priceCoins) {
       if (!currentUserData) return;
-      const currentBal = Number(currentUserData.balance || 0);
-      if (currentBal < priceCoins) {
-        showToast("رصيدك من عملة حرش فون غير كافٍ لشراء هذا المنتج.");
-        return;
-      }
+      const cost = Number(priceCoins || 0);
+      if (cost <= 0) return;
+
+      const userRef = doc(db, "users", currentUserData.id);
 
       try {
-        const userRef = doc(db, "users", currentUserData.id);
-        await updateDoc(userRef, {
-          balance: increment(-priceCoins),
-          updatedAt: serverTimestamp()
+        let orderId = "";
+        await runTransaction(db, async (transaction) => {
+          const userSnap = await transaction.get(userRef);
+          if (!userSnap.exists()) throw new Error("USER_NOT_FOUND");
+
+          const latestBalance = Number(userSnap.data().balance || 0);
+          if (latestBalance < cost) throw new Error("INSUFFICIENT_BALANCE");
+
+          const newBalance = latestBalance - cost;
+          transaction.update(userRef, {
+            balance: newBalance,
+            updatedAt: serverTimestamp()
+          });
+
+          const newOrderRef = doc(collection(db, "orders"));
+          orderId = newOrderRef.id;
+          transaction.set(newOrderRef, {
+            userId: currentUserData.id,
+            username: currentUserData.username,
+            productId,
+            productName,
+            priceCoins: cost,
+            status: "pending_whatsapp",
+            createdAt: serverTimestamp()
+          });
         });
-        await addDoc(collection(db, "orders"), {
-          userId: currentUserData.id,
-          username: currentUserData.username,
-          productId,
-          productName,
-          priceCoins,
-          status: "new",
-          createdAt: serverTimestamp()
-        });
-        showToast(`تم شراء "${productName}" بنجاح وخصم ${priceCoins} عملة!`);
+
+        showToast(`تم خصم ${cost} عملة وجاري فتح واتساب لتأكيد الطلب...`);
+
+        const msgText =
+          `مرحباً حرش فون، قمت بطلب شراء منتج من الموقع:\n` +
+          `• المستخدم: @${currentUserData.username}\n` +
+          `• المنتج: ${productName}\n` +
+          `• القيمة: ${cost} عملة حرش فون\n` +
+          `• رقم الطلب: ${orderId}`;
+
+        const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
+        window.open(waUrl, "_blank");
       } catch (err) {
-        showToast("حدث خطأ أثناء تنفيذ عملية الشراء.");
+        if (err.message === "INSUFFICIENT_BALANCE") {
+          showToast("رصيدك من عملة حرش فون غير كافٍ لشراء هذا المنتج.");
+        } else {
+          showToast("تعذر إتمام عملية الشراء، حاول مرة أخرى.");
+        }
       }
     }
   </script>
