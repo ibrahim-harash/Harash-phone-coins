@@ -351,6 +351,16 @@
       border-radius: 10px;
       object-fit: contain;
     }
+    .topup-note {
+      background: rgba(245, 185, 66, 0.08);
+      border: 1px solid rgba(245, 185, 66, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
 
     .grid {
       display: grid;
@@ -636,7 +646,7 @@
         <span class="section-badge">تحديد الكمية + إرفاق إيصال شام كاش + واتساب</span>
       </div>
 
-      <form id="topupOrderForm" class="topup-grid">
+      <div class="topup-grid">
         <div>
           <div class="field">
             <label>كم عملة حرش فون تريد شحنها؟</label>
@@ -644,8 +654,8 @@
           </div>
 
           <div class="field">
-            <label>صورة إيصال تحويل شام كاش</label>
-            <input type="file" id="receiptFileInput" accept="image/*" required />
+            <label>اختر صورة إيصال تحويل شام كاش من جهازك</label>
+            <input type="file" id="receiptFileInput" accept="image/*" />
           </div>
 
           <div class="calc-box">
@@ -659,16 +669,25 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-gold" style="width:100%; padding:11px;" id="sendTopupWaBtn">
-            إرسال طلب الشحن والإيصال على واتساب
-          </button>
+          <div class="topup-note">
+            عند الضغط على <strong>إرسال على واتساب</strong> سيتم فتح واتساب تلقائياً برسالة الطلب جاهزة، ثم اضغط أيقونة الإرفاق في واتساب لاختيار صورة الإيصال التي حددتها.
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-gold" style="flex:1; padding:11px;" id="sendTopupWaBtn">
+              إرسال طلب الشحن على واتساب
+            </button>
+            <button type="button" class="btn btn-outline" style="padding:11px;" id="copyTopupTextBtn">
+              نسخ نص الطلب
+            </button>
+          </div>
           <div class="msg" id="topupMsg"></div>
         </div>
 
         <div class="receipt-preview-box" id="receiptPreviewBox">
           <div style="color:var(--muted); font-size:13px;">معاينة صورة إيصال شام كاش ستظهر هنا</div>
         </div>
-      </form>
+      </div>
     </section>
 
     <section id="products" class="section-block">
@@ -834,6 +853,24 @@
       showToast._t = setTimeout(() => { toastBox.style.display = "none"; }, 3000);
     }
 
+    function buildTopupMessage() {
+      const coins = Number(topupCoinsInput.value || 0);
+      const totalSyp = Math.round((coins / 100) * currentSypPer100);
+      const userLabel = currentUserData?.email || auth.currentUser?.email || "زبون";
+      const receiptNote = selectedReceiptFile
+        ? `اسم ملف الإيصال: ${selectedReceiptFile.name}`
+        : "يرجى إرفاق صورة الإيصال في المحادثة";
+
+      return (
+        `مرحباً حرش فون، أرغب بشحن رصيد عملة حرش فون:\n` +
+        `• حساب الزبون: ${userLabel}\n` +
+        `• كمية العملات المطلوبة: ${coins} عملة حرش فون\n` +
+        `• القيمة المقابلة: ${totalSyp} ليرة سورية (كل 100 عملة = ${currentSypPer100} ل.س)\n` +
+        `• حساب شام كاش المحوّل إليه: ${SHAMCASH_ADDRESS}\n` +
+        `• ${receiptNote}`
+      );
+    }
+
     function updateTopupCalculator() {
       const coins = Math.max(0, Number(topupCoinsInput.value || 0));
       const totalSyp = Math.round((coins / 100) * currentSypPer100);
@@ -860,10 +897,27 @@
       reader.readAsDataURL(file);
     });
 
-    document.getElementById("topupOrderForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      topupMsg.className = "msg";
+    document.getElementById("copyTopupTextBtn").addEventListener("click", async () => {
+      const coins = Number(topupCoinsInput.value || 0);
+      if (!Number.isFinite(coins) || coins <= 0) {
+        topupMsg.className = "msg err";
+        topupMsg.textContent = "يرجى تحديد كمية عملات صحيحة أكبر من صفر.";
+        return;
+      }
+      const msgText = buildTopupMessage();
+      try {
+        await navigator.clipboard.writeText(msgText);
+        topupMsg.className = "msg ok";
+        topupMsg.textContent = "تم نسخ نص طلب الشحن بنجاح.";
+        showToast("تم نسخ نص طلب الشحن");
+      } catch {
+        topupMsg.className = "msg err";
+        topupMsg.textContent = "تعذر النسخ التلقائي، اضغط إرسال على واتساب مباشرة.";
+      }
+    });
 
+    document.getElementById("sendTopupWaBtn").addEventListener("click", () => {
+      topupMsg.className = "msg";
       const coins = Number(topupCoinsInput.value || 0);
       if (!Number.isFinite(coins) || coins <= 0) {
         topupMsg.className = "msg err";
@@ -871,33 +925,12 @@
         return;
       }
 
-      if (!selectedReceiptFile) {
-        topupMsg.className = "msg err";
-        topupMsg.textContent = "يرجى إرفاق صورة إيصال تحويل شام كاش أولاً.";
-        return;
-      }
-
-      const totalSyp = Math.round((coins / 100) * currentSypPer100);
-      const userLabel = currentUserData?.email || auth.currentUser?.email || "زبون";
-
-      const msgText =
-        `مرحباً حرش فون، أرغب بشحن رصيد عملة حرش فون:\n` +
-        `• حساب الزبون: ${userLabel}\n` +
-        `• كمية العملات المطلوبة: ${coins} عملة حرش فون\n` +
-        `• القيمة المقابلة: ${totalSyp} ليرة سورية (كل 100 عملة = ${currentSypPer100} ل.س)\n` +
-        `• حساب شام كاش المحوّل إليه: ${SHAMCASH_ADDRESS}\n` +
-        `• سأرفق صورة إيصال التحويل الآن`;
-
-      try {
-        await navigator.clipboard.writeText(msgText);
-      } catch {}
-
-      topupMsg.className = "msg ok";
-      topupMsg.textContent = "جاري فتح واتساب... أرفق صورة الإيصال داخل المحادثة وأرسل الطلب.";
-      showToast("تم نسخ تفاصيل الطلب وجاري فتح واتساب");
-
+      const msgText = buildTopupMessage();
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
       window.open(waUrl, "_blank");
+
+      topupMsg.className = "msg ok";
+      topupMsg.textContent = "تم فتح واتساب بالرسالة جاهزة؛ أرفق صورة الإيصال داخل المحادثة وأرسلها.";
     });
 
     if (window.QRCode && qrCanvas) {
