@@ -58,7 +58,7 @@
       border: 2px solid var(--gold);
     }
     .user-meta { line-height: 1.3; }
-    .user-name { font-weight: 700; font-size: 15px; }
+    .user-name { font-weight: 700; font-size: 14px; }
     .user-balance { color: var(--gold); font-weight: 800; font-size: 13px; }
     .nav-actions { display: flex; align-items: center; gap: 8px; }
     .btn {
@@ -302,7 +302,7 @@
     <div class="auth-card">
       <h2 style="margin:0 0 6px; text-align:center; color:var(--gold);">حرش فون</h2>
       <p style="margin:0 0 16px; text-align:center; color:var(--muted); font-size:13px;">
-        سجّل دخولك أو أنشئ حساباً لمتابعة عملة حرش فون وشراء المنتجات
+        سجّل دخولك أو أنشئ حساباً دائماً بإيميلك وكلمة السر
       </p>
 
       <div class="auth-tabs">
@@ -312,8 +312,8 @@
 
       <form id="authForm">
         <div class="field">
-          <label>اسم المستخدم (بالإنجليزية بدون فراغات)</label>
-          <input type="text" id="usernameInput" placeholder="مثال: ibrahim_123" required />
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="emailInput" placeholder="example@gmail.com" required />
         </div>
         <div class="field">
           <label>كلمة السر (6 أحرف أو أكثر)</label>
@@ -401,7 +401,9 @@
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       onAuthStateChanged,
-      signOut
+      signOut,
+      setPersistence,
+      browserLocalPersistence
     } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
     import {
       getFirestore,
@@ -433,6 +435,8 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
 
     let isSignupMode = false;
     let currentUserData = null;
@@ -484,17 +488,12 @@
     });
 
     document.getElementById("topupWhatsappBtn").addEventListener("click", () => {
-      const uname = currentUserData?.username || "زبون";
+      const userLabel = currentUserData?.email || auth.currentUser?.email || "زبون";
       const txt =
         `مرحباً حرش فون، قمت بتحويل مبلغ إلى حساب شام كاش (${SHAMCASH_ADDRESS}) لشحن رصيد العملة:\n` +
-        `• اسم المستخدم: @${uname}`;
+        `• الحساب: ${userLabel}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(txt)}`, "_blank");
     });
-
-    function usernameToInternalEmail(username) {
-      const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
-      return `${clean}@harashphone.com`;
-    }
 
     tabLogin.addEventListener("click", () => {
       isSignupMode = false;
@@ -517,12 +516,12 @@
       authMsg.className = "msg";
       authMsg.textContent = "جاري المعالجة...";
 
-      const rawUser = document.getElementById("usernameInput").value.trim().toLowerCase();
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
       const pass = document.getElementById("passwordInput").value;
 
-      if (!/^[a-z0-9._-]{3,24}$/.test(rawUser)) {
+      if (!email || !email.includes("@")) {
         authMsg.className = "msg err";
-        authMsg.textContent = "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً إنجليزياً أو أرقاماً بدون فراغات.";
+        authMsg.textContent = "يرجى إدخال بريد إلكتروني صحيح.";
         return;
       }
 
@@ -532,40 +531,36 @@
         return;
       }
 
-      const internalEmail = usernameToInternalEmail(rawUser);
-
       try {
         if (isSignupMode) {
-          const userRef = doc(db, "users", rawUser);
-          const existing = await getDoc(userRef);
-          if (existing.exists()) {
-            authMsg.className = "msg err";
-            authMsg.textContent = "اسم المستخدم محجوز مسبقاً، اختر اسماً آخر.";
-            return;
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          const userRef = doc(db, "users", cred.user.uid);
+          const snap = await getDoc(userRef);
+          if (!snap.exists()) {
+            await setDoc(userRef, {
+              uid: cred.user.uid,
+              email,
+              balance: 0,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
           }
-          const cred = await createUserWithEmailAndPassword(auth, internalEmail, pass);
-          await setDoc(userRef, {
-            uid: cred.user.uid,
-            username: rawUser,
-            balance: 0,
-            createdAt: serverTimestamp()
-          });
           authMsg.className = "msg ok";
           authMsg.textContent = "تم إنشاء الحساب وحفظه بنجاح!";
         } else {
-          await signInWithEmailAndPassword(auth, internalEmail, pass);
+          await signInWithEmailAndPassword(auth, email, pass);
           authMsg.className = "msg ok";
           authMsg.textContent = "تم تسجيل الدخول بنجاح!";
         }
       } catch (err) {
         console.error(err);
         authMsg.className = "msg err";
-        if (err.code === "auth/operation-not-allowed") {
-          authMsg.textContent = "فعّل خيار Email/Password في Firebase Authentication.";
-        } else if (err.code === "auth/email-already-in-use") {
-          authMsg.textContent = "هذا الحساب مسجل مسبقاً، جرّب تسجيل الدخول.";
+        if (err.code === "auth/email-already-in-use") {
+          authMsg.textContent = "هذا البريد مسجل مسبقاً، اختر 'تسجيل الدخول'.";
+        } else if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+          authMsg.textContent = "البريد الإلكتروني أو كلمة السر غير صحيحة.";
         } else if (err.code === "auth/weak-password") {
-          authMsg.textContent = "كلمة السر ضعيفة، استخدم 6 أحرف أو أكثر.";
+          authMsg.textContent = "كلمة السر ضعيفة، يجب أن تكون 6 أحرف أو أكثر.";
         } else {
           authMsg.textContent = `خطأ: ${err.code || "تعذر إتمام العملية"}`;
         }
@@ -585,36 +580,32 @@
 
       authScreen.style.display = "none";
 
-      if (user.email === "harash@gmail.com") {
-        const adminRef = doc(db, "users", "admin_harash");
-        const snap = await getDoc(adminRef);
-        if (!snap.exists()) {
-          await setDoc(adminRef, {
-            uid: user.uid,
-            username: "harash_admin",
-            balance: 0,
-            createdAt: serverTimestamp()
-          });
-        }
-        listenToUserDoc("admin_harash");
-      } else {
-        const username = (user.email || "").split("@")[0];
-        listenToUserDoc(username);
+      const userRef = doc(db, "users", user.uid);
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          uid: user.uid,
+          email: user.email || "",
+          balance: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
       }
 
+      listenToUserDoc(user.uid, user.email || "");
       listenToCurrencyAndChart();
       listenToProducts();
     });
 
-    function listenToUserDoc(username) {
-      const userRef = doc(db, "users", username);
+    function listenToUserDoc(uid, fallbackEmail) {
+      const userRef = doc(db, "users", uid);
       onSnapshot(userRef, (snap) => {
         if (!snap.exists()) return;
         currentUserData = { id: snap.id, ...snap.data() };
-        const name = currentUserData.username || username;
+        const label = currentUserData.email || fallbackEmail || "مستخدم";
         const bal = Number(currentUserData.balance || 0);
-        document.getElementById("userAvatar").textContent = name.charAt(0).toUpperCase();
-        document.getElementById("displayUsername").textContent = `@${name}`;
+        document.getElementById("userAvatar").textContent = label.charAt(0).toUpperCase();
+        document.getElementById("displayUsername").textContent = label;
         document.getElementById("displayBalance").textContent = `الرصيد: ${bal} عملة حرش فون`;
       });
     }
@@ -753,7 +744,7 @@
       const cost = Number(priceCoins || 0);
       if (cost <= 0) return;
 
-      const userRef = doc(db, "users", currentUserData.id);
+      const userRef = doc(db, "users", auth.currentUser.uid);
 
       try {
         let orderId = "";
@@ -774,8 +765,7 @@
           orderId = newOrderRef.id;
           transaction.set(newOrderRef, {
             uid: auth.currentUser.uid,
-            userId: currentUserData.id,
-            username: currentUserData.username,
+            email: currentUserData.email || auth.currentUser.email || "",
             productId,
             productName,
             priceCoins: cost,
@@ -786,9 +776,10 @@
 
         showToast(`تم خصم ${cost} عملة وجاري فتح واتساب لتأكيد الطلب...`);
 
+        const buyerEmail = currentUserData.email || auth.currentUser.email || "";
         const msgText =
           `مرحباً حرش فون، قمت بطلب شراء منتج من الموقع:\n` +
-          `• المستخدم: @${currentUserData.username}\n` +
+          `• الحساب: ${buyerEmail}\n` +
           `• المنتج: ${productName}\n` +
           `• القيمة: ${cost} عملة حرش فون\n` +
           `• رقم الطلب: ${orderId}`;
