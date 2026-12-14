@@ -603,7 +603,7 @@
       </div>
 
       <p style="margin:0; color:var(--text); font-size:14px; line-height:1.7;">
-        مرحباً بك في منصة <strong>حرش فون</strong>؛ المكان المخصص لإدارة رصيدك من <strong>عملة حرش فون</strong>، ومتابعة مبيعات العملة اليومية، وإتمام الشراء بسرعة وسهولة.
+        مرحباً بك في منصة <strong>حرش فون</strong>؛ المكان المخصص لإدارة رصيدك من <strong>عملة حرش فون</strong>، ومتابعة طلبات شحن العملة اليومية، وإتمام الشراء بسرعة وسهولة.
       </p>
 
       <div class="about-grid">
@@ -681,7 +681,7 @@
           </div>
 
           <div class="topup-note">
-            عند الضغط على <strong>إرسال طلب الشحن على واتساب</strong> سيتم فتح واتساب تلقائياً برسالة الطلب متضمنة كود الإيصال واسم ملف PDF، ويمكنك إرفاق ملف PDF داخل المحادثة.
+            عند الضغط على <strong>إرسال طلب الشحن على واتساب</strong> سيتم قراءة كمية العملات المطلوبة، ورفع المؤشر البياني لليوم بها، وفتح واتساب مباشرة بالرسالة الجاهزة.
           </div>
 
           <div class="action-row">
@@ -709,16 +709,15 @@
       <div class="grid" id="productsGrid"></div>
     </section>
 
-    <!-- القسم الثالث: المؤشر البياني لعدد عملات حرش فون المبيعة اليوم -->
     <section id="chart" class="section-block panel">
       <div class="section-heading">
-        <h2>القسم الثالث: المؤشر البياني لمبيعات عملة حرش فون اليوم</h2>
-        <span class="section-badge">مبيعات اليوم</span>
+        <h2>القسم الثالث: المؤشر البياني لطلبات شحن عملة حرش فون اليوم</h2>
+        <span class="section-badge">تحديث فوري</span>
       </div>
 
       <div class="rate-header">
         <div>
-          <div style="color:var(--muted); font-size:13px;" id="todaySalesSubText">إجمالي عملات حرش فون المبيعة خلال اليوم</div>
+          <div style="color:var(--muted); font-size:13px;" id="todaySalesSubText">إجمالي عملات حرش فون المطلوب شحنها اليوم</div>
         </div>
         <div class="rate-val" id="todaySoldCoinsText">مبيعات اليوم: 0 عملة حرش فون</div>
       </div>
@@ -967,9 +966,9 @@
       }
     });
 
-    document.getElementById("sendTopupWaBtn").addEventListener("click", () => {
+    document.getElementById("sendTopupWaBtn").addEventListener("click", async () => {
       topupMsg.className = "msg";
-      const coins = Number(topupCoinsInput.value || 0);
+      const coins = Math.floor(Number(topupCoinsInput.value || 0));
       if (!Number.isFinite(coins) || coins <= 0) {
         topupMsg.className = "msg err";
         topupMsg.textContent = "يرجى تحديد كمية عملات صحيحة أكبر من صفر.";
@@ -982,14 +981,26 @@
         return;
       }
 
+      const todayKey = getTodayKey();
+      const dailySalesRef = doc(db, "daily_sales", todayKey);
+
+      try {
+        await setDoc(dailySalesRef, {
+          dateKey: todayKey,
+          soldCoins: increment(coins),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.error(err);
+      }
+
       const msgText = buildTopupMessage();
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
       window.open(waUrl, "_blank");
 
       topupMsg.className = "msg ok";
-      topupMsg.textContent = selectedReceiptPdf
-        ? "تم فتح واتساب بالرسالة جاهزة؛ أرفق ملف PDF الإيصال داخل المحادثة وأرسل الطلب."
-        : "تم فتح واتساب بالرسالة وكود الإيصال جاهزين للإرسال.";
+      topupMsg.textContent = `تمت إضافة ${coins} عملة إلى المؤشر وفتح واتساب؛ أرفق ملف PDF الإيصال إن وُجد وأرسل الطلب.`;
+      showToast(`تم تحديث المؤشر بـ +${coins} عملة`);
     });
 
     if (window.QRCode && qrCanvas) {
@@ -1204,8 +1215,8 @@
         document.getElementById("todaySoldCoinsText").textContent = `مبيعات اليوم: ${todaySold} عملة حرش فون`;
         document.getElementById("todaySalesSubText").textContent =
           todaySold > 0
-            ? `تم بيع ${todaySold} عملة حرش فون اليوم`
-            : "لم تُسجل مبيعات عملات بعد لليوم الحالي";
+            ? `تم طلب شحن ${todaySold} عملة حرش فون اليوم`
+            : "لم تُسجل طلبات شحن عملات بعد لليوم الحالي";
 
         renderChart(labels, values);
       });
@@ -1220,7 +1231,7 @@
         data: {
           labels,
           datasets: [{
-            label: "عدد عملات حرش فون المبيعة",
+            label: "عدد عملات حرش فون المطلوبة اليوم",
             data,
             borderColor: "#f5b942",
             backgroundColor: "rgba(245, 185, 66, 0.35)",
@@ -1318,8 +1329,6 @@
       if (cost <= 0) return;
 
       const userRef = doc(db, "users", auth.currentUser.uid);
-      const todayKey = getTodayKey();
-      const dailySalesRef = doc(db, "daily_sales", todayKey);
 
       try {
         let orderId = "";
@@ -1347,12 +1356,6 @@
             status: "pending_whatsapp",
             createdAt: serverTimestamp()
           });
-
-          transaction.set(dailySalesRef, {
-            dateKey: todayKey,
-            soldCoins: increment(cost),
-            updatedAt: serverTimestamp()
-          }, { merge: true });
         });
 
         showToast(`تم خصم ${cost} عملة وجاري فتح واتساب لتأكيد الطلب...`);
