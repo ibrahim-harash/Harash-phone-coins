@@ -19,7 +19,7 @@
       --red: #ef4444;
       --border: rgba(245, 185, 66, 0.22);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; scroll-behavior: smooth; }
     body {
       margin: 0;
       background: var(--bg);
@@ -30,7 +30,7 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(11, 13, 18, 0.92);
+      background: rgba(11, 13, 18, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 12px 18px;
@@ -60,7 +60,12 @@
     .user-meta { line-height: 1.3; }
     .user-name { font-weight: 700; font-size: 14px; }
     .user-balance { color: var(--gold); font-weight: 800; font-size: 13px; }
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .btn {
       border: none;
       border-radius: 10px;
@@ -144,22 +149,78 @@
     .container {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 18px 16px 48px;
+      padding: 20px 16px 56px;
+    }
+    .section-block {
+      scroll-margin-top: 80px;
+      margin-bottom: 28px;
     }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 20px;
+      padding: 20px;
+    }
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .section-heading h1,
+    .section-heading h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--gold);
+    }
+    .section-badge {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card-2);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
     }
 
-    /* بطاقة شحن شام كاش البارزة في الأعلى */
+    /* شرح مفصل عن الموقع في الصفحة الرئيسية */
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 16px 0 22px;
+    }
+    .info-box {
+      background: var(--card-2);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .info-box h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--gold);
+    }
+    .info-box p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* بطاقة شحن شام كاش */
     .shamcash-banner {
       display: grid;
       grid-template-columns: auto 1fr;
       gap: 18px;
       align-items: center;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
     }
     @media (max-width: 640px) {
       .shamcash-banner {
@@ -185,11 +246,11 @@
       justify-content: center;
     }
     .qr-box canvas {
-      width: 150px !important;
-      height: 150px !important;
+      width: 145px !important;
+      height: 145px !important;
     }
     .addr-code {
-      background: var(--card-2);
+      background: var(--card);
       border: 1px dashed rgba(245, 185, 66, 0.45);
       border-radius: 10px;
       padding: 9px 12px;
@@ -205,31 +266,7 @@
       gap: 8px;
     }
 
-    .rate-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .rate-val {
-      font-size: 20px;
-      font-weight: 900;
-      color: var(--gold);
-    }
-    .chart-wrap {
-      position: relative;
-      height: 220px;
-      width: 100%;
-    }
-    .section-title {
-      margin: 0 0 14px;
-      font-size: 19px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    /* قسم المنتجات */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
@@ -278,6 +315,27 @@
       font-weight: 900;
       color: var(--gold);
     }
+
+    /* قسم المؤشر البياني */
+    .rate-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .rate-val {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .chart-wrap {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+
     .toast {
       position: fixed;
       bottom: 18px;
@@ -327,7 +385,7 @@
     </div>
   </div>
 
-  <!-- الشريط العلوي: أيقونة الحساب أعلى اليسار + الرصيد + رابط الأدمن -->
+  <!-- الشريط العلوي: الحساب + تنقل الأقسام الثلاثة + خروج -->
   <header class="topbar">
     <div class="user-box">
       <div class="avatar" id="userAvatar">ح</div>
@@ -337,15 +395,42 @@
       </div>
     </div>
 
-    <div class="nav-actions">
-      <a href="admin.html" class="btn btn-outline">لوحة الأدمن</a>
+    <nav class="nav-actions">
+      <a href="#home" class="btn btn-outline">الرئيسية</a>
+      <a href="#products" class="btn btn-outline">المنتجات</a>
+      <a href="#chart" class="btn btn-outline">المؤشر البياني</a>
       <button type="button" class="btn btn-outline" id="logoutBtn">خروج</button>
-    </div>
+    </nav>
   </header>
 
   <main class="container">
-    <!-- 1. قسم شحن الرصيد عبر شام كاش بمكان بارز ومباشر -->
-    <section class="panel" id="topupSection">
+
+    <!-- القسم الأول: الصفحة الرئيسية (شرح مفصل عن الموقع + شحن شام كاش) -->
+    <section id="home" class="section-block panel">
+      <div class="section-heading">
+        <h1>القسم الأول: الصفحة الرئيسية — مرحباً بك في حرش فون</h1>
+        <span class="section-badge">منصة العملة والمنتجات</span>
+      </div>
+
+      <p style="margin:0; color:var(--text); font-size:14px; line-height:1.7;">
+        منصة <strong>حرش فون</strong> تتيح لك امتلاك وإدارة رصيدك من <strong>عملة حرش فون</strong> الرقمية الخاصة بالمتجر، ومتابعة تغيّر قيمتها باستمرار، واستخدام رصيدك لشراء المنتجات مباشرة بخصم فوري وتأكيد فوري عبر واتساب.
+      </p>
+
+      <div class="about-grid">
+        <div class="info-box">
+          <h3>1. حساب دائم ومحفوظ</h3>
+          <p>أنشئ حسابك بإيميلك وكلمة السر ليبقى ملفك ورصيدك محفوظين بشكل دائم في قاعدة البيانات دون ضياع.</p>
+        </div>
+        <div class="info-box">
+          <h3>2. شحن رصيد العملة</h3>
+          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أرسل تأكيد التحويل على واتساب لإضافة العملات إلى حسابك.</p>
+        </div>
+        <div class="info-box">
+          <h3>3. شراء فوري بالعملة</h3>
+          <p>اختر المنتج المناسب من قسم المنتجات، وسوف يُخصم السعر من رصيدك مباشرة وتُفتح رسالة الطلب الجاهزة على واتساب.</p>
+        </div>
+      </div>
+
       <div class="shamcash-banner">
         <div class="qr-card">
           <div class="qr-box">
@@ -355,9 +440,9 @@
         </div>
 
         <div>
-          <h2 style="margin:0 0 6px; font-size:18px; color:var(--gold);">تحويل الرصيد وشحن العملة عبر شام كاش</h2>
+          <h2 style="margin:0 0 6px; font-size:17px; color:var(--gold);">شحن الرصيد عبر شام كاش</h2>
           <p style="margin:0; color:var(--muted); font-size:13px; line-height:1.5;">
-            حوّل المبلغ إلى حساب شام كاش عبر مسح الباركود أو تنزيل صورته أو نسخ العنوان أدناه، ثم أكد التحويل على واتساب ليتم إضافة العملات إلى حسابك:
+            امسح الباركود أو نزّل صورته أو انسخ عنوان حساب شام كاش التالي، ثم اضغط على زر التأكيد لإرسال تفاصيل التحويل على واتساب:
           </p>
           <div class="addr-code" id="shamCashAddressText">4393bb02ec649e5200ee49ecf154d4dc</div>
           <div class="action-row">
@@ -368,28 +453,34 @@
       </div>
     </section>
 
-    <!-- 2. لوحة المخطط البياني لسعر العملة -->
-    <section class="panel">
+    <!-- القسم الثاني: المنتجات -->
+    <section id="products" class="section-block">
+      <div class="section-heading">
+        <h2>القسم الثاني: المنتجات</h2>
+        <span class="section-badge">الأسعار بعملة حرش فون فقط</span>
+      </div>
+      <div class="grid" id="productsGrid"></div>
+    </section>
+
+    <!-- القسم الثالث: المؤشر البياني -->
+    <section id="chart" class="section-block panel">
+      <div class="section-heading">
+        <h2>القسم الثالث: المؤشر البياني لسعر عملة حرش فون</h2>
+        <span class="section-badge">تحديث مباشر</span>
+      </div>
+
       <div class="rate-header">
         <div>
-          <h2 style="margin:0 0 4px; font-size:18px;">مؤشر سعر عملة حرش فون</h2>
           <div style="color:var(--muted); font-size:13px;" id="rateChangeText">متابعة حركة القيمة اليومية</div>
         </div>
         <div class="rate-val" id="currentRateText">100 عملة = 1000 ل.س جديدة</div>
       </div>
+
       <div class="chart-wrap">
         <canvas id="priceChart"></canvas>
       </div>
     </section>
 
-    <!-- 3. المنتجات المعروضة بسعر عملة حرش فون فقط -->
-    <section>
-      <div class="section-title">
-        <span>منتجات حرش فون</span>
-        <span style="font-size:13px; color:var(--muted);">الأسعار بعملة حرش فون</span>
-      </div>
-      <div class="grid" id="productsGrid"></div>
-    </section>
   </main>
 
   <div class="toast" id="toastBox"></div>
