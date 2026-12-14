@@ -90,13 +90,12 @@
     }
     .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
 
-    /* شاشة الدخول الإلزامية */
     #authScreen {
       position: fixed;
       inset: 0;
       background: rgba(8, 10, 15, 0.98);
       z-index: 200;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -187,7 +186,6 @@
       border: 1px solid rgba(255,255,255,0.08);
     }
 
-    /* ملاحظة كبيرة وبارزة بأول الصفحة الرئيسية + شعار العملة */
     .big-rate-banner {
       display: flex;
       align-items: center;
@@ -254,7 +252,6 @@
       line-height: 1.55;
     }
 
-    /* بطاقة شحن شام كاش */
     .shamcash-banner {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -313,7 +310,6 @@
       gap: 8px;
     }
 
-    /* قسم المنتجات */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
@@ -363,7 +359,6 @@
       color: var(--gold);
     }
 
-    /* قسم المؤشر البياني */
     .rate-header {
       display: flex;
       align-items: center;
@@ -402,7 +397,6 @@
 </head>
 <body>
 
-  <!-- شاشة الدخول الإلزامية -->
   <div id="authScreen">
     <div class="auth-card">
       <h2 style="margin:0 0 6px; text-align:center; color:var(--gold);">حرش فون</h2>
@@ -432,7 +426,6 @@
     </div>
   </div>
 
-  <!-- الشريط العلوي: الحساب + تنقل الأقسام الثلاثة + خروج -->
   <header class="topbar">
     <div class="user-box">
       <div class="avatar" id="userAvatar">ح</div>
@@ -452,14 +445,12 @@
 
   <main class="container">
 
-    <!-- القسم الأول: الصفحة الرئيسية (ملاحظة كبيرة أولاً + شرح مفصل + شحن شام كاش) -->
     <section id="home" class="section-block panel">
       <div class="section-heading">
         <h1>القسم الأول: الصفحة الرئيسية — حرش فون</h1>
         <span class="section-badge">منصة العملة والمنتجات</span>
       </div>
 
-      <!-- ملاحظة كبيرة أولاً مع صورة/شعار عملة حرش فون -->
       <div class="big-rate-banner">
         <div class="coin-hero">
           <div class="coin-svg-wrap" aria-label="عملة حرش فون">
@@ -526,7 +517,6 @@
       </div>
     </section>
 
-    <!-- القسم الثاني: المنتجات -->
     <section id="products" class="section-block">
       <div class="section-heading">
         <h2>القسم الثاني: المنتجات</h2>
@@ -535,7 +525,6 @@
       <div class="grid" id="productsGrid"></div>
     </section>
 
-    <!-- القسم الثالث: المؤشر البياني -->
     <section id="chart" class="section-block panel">
       <div class="section-heading">
         <h2>القسم الثالث: المؤشر البياني لسعر عملة حرش فون</h2>
@@ -585,6 +574,8 @@
 
     const WHATSAPP_NUMBER = "963945682363";
     const SHAMCASH_ADDRESS = "4393bb02ec649e5200ee49ecf154d4dc";
+    const ADMIN_EMAIL = "harash@gmail.com";
+    const SAVED_CUSTOMER_KEY = "harash_saved_customer_v1";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCHH51wBNe9BwDrZsmQerXwRznDtg_Fj3A",
@@ -605,6 +596,8 @@
     let isSignupMode = false;
     let currentUserData = null;
     let chartInstance = null;
+    let listenersStarted = false;
+    let restoringCustomer = false;
 
     const authScreen = document.getElementById("authScreen");
     const authForm = document.getElementById("authForm");
@@ -614,6 +607,28 @@
     const authMsg = document.getElementById("authMsg");
     const toastBox = document.getElementById("toastBox");
     const qrCanvas = document.getElementById("shamCashQrCanvas");
+
+    function saveCustomerCreds(email, password) {
+      try {
+        localStorage.setItem(SAVED_CUSTOMER_KEY, JSON.stringify({ email, password }));
+      } catch {}
+    }
+
+    function getSavedCustomerCreds() {
+      try {
+        const raw = localStorage.getItem(SAVED_CUSTOMER_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed?.email && parsed?.password) return parsed;
+      } catch {}
+      return null;
+    }
+
+    function clearSavedCustomerCreds() {
+      try {
+        localStorage.removeItem(SAVED_CUSTOMER_KEY);
+      } catch {}
+    }
 
     function showToast(text) {
       toastBox.textContent = text;
@@ -709,10 +724,16 @@
               updatedAt: serverTimestamp()
             });
           }
+          if (email !== ADMIN_EMAIL) {
+            saveCustomerCreds(email, pass);
+          }
           authMsg.className = "msg ok";
           authMsg.textContent = "تم إنشاء الحساب وحفظه بنجاح!";
         } else {
           await signInWithEmailAndPassword(auth, email, pass);
+          if (email !== ADMIN_EMAIL) {
+            saveCustomerCreds(email, pass);
+          }
           authMsg.className = "msg ok";
           authMsg.textContent = "تم تسجيل الدخول بنجاح!";
         }
@@ -732,14 +753,38 @@
     });
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
+      clearSavedCustomerCreds();
       await signOut(auth);
     });
 
     onAuthStateChanged(auth, async (user) => {
+      const savedCustomer = getSavedCustomerCreds();
+
       if (!user) {
+        if (savedCustomer && !restoringCustomer) {
+          restoringCustomer = true;
+          try {
+            await signInWithEmailAndPassword(auth, savedCustomer.email, savedCustomer.password);
+            restoringCustomer = false;
+            return;
+          } catch {
+            restoringCustomer = false;
+          }
+        }
         authScreen.style.display = "flex";
         currentUserData = null;
         return;
+      }
+
+      if ((user.email || "").toLowerCase() === ADMIN_EMAIL && savedCustomer && !restoringCustomer) {
+        restoringCustomer = true;
+        try {
+          await signInWithEmailAndPassword(auth, savedCustomer.email, savedCustomer.password);
+          restoringCustomer = false;
+          return;
+        } catch {
+          restoringCustomer = false;
+        }
       }
 
       authScreen.style.display = "none";
@@ -757,8 +802,11 @@
       }
 
       listenToUserDoc(user.uid, user.email || "");
-      listenToCurrencyAndChart();
-      listenToProducts();
+      if (!listenersStarted) {
+        listenersStarted = true;
+        listenToCurrencyAndChart();
+        listenToProducts();
+      }
     });
 
     function listenToUserDoc(uid, fallbackEmail) {
