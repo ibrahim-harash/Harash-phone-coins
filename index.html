@@ -147,7 +147,7 @@
     .msg.ok { color: var(--green); }
 
     .container {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 20px 16px 56px;
     }
@@ -310,10 +310,63 @@
       gap: 8px;
     }
 
+    .topup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    .calc-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .calc-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .calc-line:last-child { margin-bottom: 0; }
+    .calc-val { color: var(--gold); font-weight: 900; font-size: 16px; }
+    .receipt-preview-box {
+      background: var(--card-2);
+      border: 1px dashed rgba(245, 185, 66, 0.4);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .receipt-img {
+      max-width: 100%;
+      max-height: 210px;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    /* شبكة المنتجات: 3 منتجات في السطر الواحد */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
     }
     .prod-card {
       background: var(--card);
@@ -323,11 +376,29 @@
       display: flex;
       flex-direction: column;
     }
+    .img-wrap {
+      position: relative;
+      cursor: zoom-in;
+      background: var(--card-2);
+    }
     .prod-main-img {
       width: 100%;
-      height: 190px;
+      height: 185px;
       object-fit: cover;
-      background: var(--card-2);
+      display: block;
+    }
+    .zoom-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(11, 13, 18, 0.78);
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
     }
     .thumbs {
       display: flex;
@@ -335,8 +406,8 @@
       padding: 8px 12px 0;
     }
     .thumb {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       object-fit: cover;
       border-radius: 8px;
       border: 1.5px solid transparent;
@@ -350,12 +421,55 @@
       flex: 1;
       gap: 8px;
     }
-    .prod-title { margin: 0; font-size: 16px; font-weight: 800; }
-    .prod-desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .prod-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .prod-desc { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
     .prod-price {
       margin-top: auto;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 900;
+      color: var(--gold);
+    }
+
+    /* نافذة تكبير صورة المنتج */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.92);
+      z-index: 350;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.open {
+      display: flex;
+    }
+    .lightbox-box {
+      position: relative;
+      max-width: 780px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+    .lightbox-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .lightbox-title {
+      font-weight: 800;
+      font-size: 15px;
       color: var(--gold);
     }
 
@@ -437,6 +551,7 @@
 
     <nav class="nav-actions">
       <a href="#home" class="btn btn-outline">الرئيسية</a>
+      <a href="#topup" class="btn btn-outline">شحن العملة</a>
       <a href="#products" class="btn btn-outline">المنتجات</a>
       <a href="#chart" class="btn btn-outline">المؤشر البياني</a>
       <button type="button" class="btn btn-outline" id="logoutBtn">خروج</button>
@@ -487,7 +602,7 @@
         </div>
         <div class="info-box">
           <h3>2. شحن رصيد العملة</h3>
-          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أكّد التحويل على واتساب ليتم شحن رصيدك.</p>
+          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أرسل طلب الشحن مع صورة الإيصال على واتساب.</p>
         </div>
         <div class="info-box">
           <h3>3. شراء فوري بالعملة</h3>
@@ -504,23 +619,65 @@
         </div>
 
         <div>
-          <h2 style="margin:0 0 6px; font-size:17px; color:var(--gold);">شحن الرصيد عبر شام كاش</h2>
+          <h2 style="margin:0 0 6px; font-size:17px; color:var(--gold);">بيانات التحويل عبر شام كاش</h2>
           <p style="margin:0; color:var(--muted); font-size:13px; line-height:1.5;">
-            امسح الباركود أو نزّل صورته أو انسخ عنوان حساب شام كاش التالي، ثم اضغط على زر التأكيد لإرسال تفاصيل التحويل على واتساب:
+            امسح الباركود أو نزّل صورته أو انسخ عنوان حساب شام كاش التالي، ثم انتقل لقسم شحن العملة لتحديد الكمية وإرسال الإيصال:
           </p>
           <div class="addr-code" id="shamCashAddressText">4393bb02ec649e5200ee49ecf154d4dc</div>
           <div class="action-row">
             <button type="button" class="btn btn-outline" id="copyAddrBtn">نسخ العنوان</button>
-            <button type="button" class="btn btn-outline" id="topupWhatsappBtn">تأكيد التحويل عبر واتساب</button>
+            <a href="#topup" class="btn btn-gold">إرسال طلب شحن وإيصال</a>
           </div>
         </div>
       </div>
     </section>
 
+    <section id="topup" class="section-block panel">
+      <div class="section-heading">
+        <h2>قسم شحن عملة حرش فون</h2>
+        <span class="section-badge">تحديد الكمية + إرفاق إيصال شام كاش + واتساب</span>
+      </div>
+
+      <form id="topupOrderForm" class="topup-grid">
+        <div>
+          <div class="field">
+            <label>كم عملة حرش فون تريد شحنها؟</label>
+            <input type="number" id="topupCoinsInput" min="1" step="1" value="100" required />
+          </div>
+
+          <div class="field">
+            <label>صورة إيصال تحويل شام كاش</label>
+            <input type="file" id="receiptFileInput" accept="image/*" required />
+          </div>
+
+          <div class="calc-box">
+            <div class="calc-line">
+              <span>الكمية المطلوبة:</span>
+              <span class="calc-val" id="calcCoinsText">100 عملة</span>
+            </div>
+            <div class="calc-line">
+              <span>المبلغ المقابل بالليرة السورية:</span>
+              <span class="calc-val" id="calcSypText">1000 ل.س</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold" style="width:100%; padding:11px;" id="sendTopupWaBtn">
+            إرسال طلب الشحن والإيصال على واتساب
+          </button>
+          <div class="msg" id="topupMsg"></div>
+        </div>
+
+        <div class="receipt-preview-box" id="receiptPreviewBox">
+          <div style="color:var(--muted); font-size:13px;">معاينة صورة إيصال شام كاش ستظهر هنا</div>
+        </div>
+      </form>
+    </section>
+
+    <!-- القسم الثاني: المنتجات (3 منتجات في كل سطر + تكبير الصورة) -->
     <section id="products" class="section-block">
       <div class="section-heading">
         <h2>القسم الثاني: المنتجات</h2>
-        <span class="section-badge">الأسعار بعملة حرش فون فقط</span>
+        <span class="section-badge">اضغط على الصورة لتكبيرها — الأسعار بعملة حرش فون</span>
       </div>
       <div class="grid" id="productsGrid"></div>
     </section>
@@ -544,6 +701,17 @@
     </section>
 
   </main>
+
+  <!-- نافذة تكبير صورة المنتج -->
+  <div class="lightbox" id="imageLightbox" aria-hidden="true">
+    <div class="lightbox-box">
+      <div class="lightbox-top">
+        <div class="lightbox-title" id="lightboxTitle">صورة المنتج</div>
+        <button type="button" class="btn btn-outline" id="closeLightboxBtn">إغلاق ✕</button>
+      </div>
+      <img src="" alt="" class="lightbox-img" id="lightboxImg" />
+    </div>
+  </div>
 
   <div class="toast" id="toastBox"></div>
 
@@ -598,6 +766,8 @@
     let chartInstance = null;
     let listenersStarted = false;
     let restoringCustomer = false;
+    let currentSypPer100 = 1000;
+    let selectedReceiptFile = null;
 
     const authScreen = document.getElementById("authScreen");
     const authForm = document.getElementById("authForm");
@@ -607,6 +777,37 @@
     const authMsg = document.getElementById("authMsg");
     const toastBox = document.getElementById("toastBox");
     const qrCanvas = document.getElementById("shamCashQrCanvas");
+    const topupCoinsInput = document.getElementById("topupCoinsInput");
+    const receiptFileInput = document.getElementById("receiptFileInput");
+    const receiptPreviewBox = document.getElementById("receiptPreviewBox");
+    const topupMsg = document.getElementById("topupMsg");
+    const imageLightbox = document.getElementById("imageLightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+
+    function openLightbox(src, title) {
+      if (!src) return;
+      lightboxImg.src = src;
+      lightboxTitle.textContent = title || "صورة المنتج";
+      imageLightbox.classList.add("open");
+      imageLightbox.setAttribute("aria-hidden", "false");
+    }
+
+    function closeLightbox() {
+      imageLightbox.classList.remove("open");
+      imageLightbox.setAttribute("aria-hidden", "true");
+      lightboxImg.src = "";
+    }
+
+    document.getElementById("closeLightboxBtn").addEventListener("click", closeLightbox);
+    imageLightbox.addEventListener("click", (e) => {
+      if (e.target === imageLightbox) closeLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && imageLightbox.classList.contains("open")) {
+        closeLightbox();
+      }
+    });
 
     function saveCustomerCreds(email, password) {
       try {
@@ -637,6 +838,80 @@
       showToast._t = setTimeout(() => { toastBox.style.display = "none"; }, 3000);
     }
 
+    function updateTopupCalculator() {
+      const coins = Math.max(0, Number(topupCoinsInput.value || 0));
+      const totalSyp = Math.round((coins / 100) * currentSypPer100);
+      document.getElementById("calcCoinsText").textContent = `${coins} عملة`;
+      document.getElementById("calcSypText").textContent = `${totalSyp} ل.س`;
+    }
+
+    topupCoinsInput.addEventListener("input", updateTopupCalculator);
+
+    receiptFileInput.addEventListener("change", () => {
+      const file = receiptFileInput.files?.[0] || null;
+      selectedReceiptFile = file;
+      if (!file) {
+        receiptPreviewBox.innerHTML = `<div style="color:var(--muted); font-size:13px;">معاينة صورة إيصال شام كاش ستظهر هنا</div>`;
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        receiptPreviewBox.innerHTML = `
+          <img src="${reader.result}" class="receipt-img" alt="إيصال شام كاش" />
+          <div style="font-size:12px; color:var(--green); font-weight:700;">تم اختيار الإيصال: ${file.name}</div>
+        `;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("topupOrderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      topupMsg.className = "msg";
+
+      const coins = Number(topupCoinsInput.value || 0);
+      if (!Number.isFinite(coins) || coins <= 0) {
+        topupMsg.className = "msg err";
+        topupMsg.textContent = "يرجى تحديد كمية عملات صحيحة أكبر من صفر.";
+        return;
+      }
+
+      if (!selectedReceiptFile) {
+        topupMsg.className = "msg err";
+        topupMsg.textContent = "يرجى إرفاق صورة إيصال تحويل شام كاش أولاً.";
+        return;
+      }
+
+      const totalSyp = Math.round((coins / 100) * currentSypPer100);
+      const userLabel = currentUserData?.email || auth.currentUser?.email || "زبون";
+
+      const msgText =
+        `مرحباً حرش فون، أرغب بشحن رصيد عملة حرش فون:\n` +
+        `• حساب الزبون: ${userLabel}\n` +
+        `• كمية العملات المطلوبة: ${coins} عملة حرش فون\n` +
+        `• القيمة المقابلة: ${totalSyp} ليرة سورية (كل 100 عملة = ${currentSypPer100} ل.س)\n` +
+        `• حساب شام كاش المحوّل إليه: ${SHAMCASH_ADDRESS}\n` +
+        `• مرفق صورة إيصال التحويل`;
+
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [selectedReceiptFile] })) {
+          await navigator.share({
+            title: "طلب شحن عملة حرش فون",
+            text: msgText,
+            files: [selectedReceiptFile]
+          });
+          topupMsg.className = "msg ok";
+          topupMsg.textContent = "تم فتح قائمة المشاركة لإرسال الطلب مع صورة الإيصال إلى واتساب.";
+          return;
+        }
+      } catch (shareErr) {
+        if (shareErr?.name === "AbortError") return;
+      }
+
+      topupMsg.className = "msg ok";
+      topupMsg.textContent = "تم تجهيز رسالة الطلب على واتساب؛ أرفق صورة الإيصال المحفوظة من جهازك داخل المحادثة.";
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`, "_blank");
+    });
+
     if (window.QRCode && qrCanvas) {
       QRCode.toCanvas(qrCanvas, SHAMCASH_ADDRESS, {
         width: 220,
@@ -664,14 +939,6 @@
       } catch {
         showToast("انسخ العنوان يدوياً من المربع");
       }
-    });
-
-    document.getElementById("topupWhatsappBtn").addEventListener("click", () => {
-      const userLabel = currentUserData?.email || auth.currentUser?.email || "زبون";
-      const txt =
-        `مرحباً حرش فون، قمت بتحويل مبلغ إلى حساب شام كاش (${SHAMCASH_ADDRESS}) لشحن رصيد العملة:\n` +
-        `• الحساب: ${userLabel}`;
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(txt)}`, "_blank");
     });
 
     tabLogin.addEventListener("click", () => {
@@ -825,9 +1092,11 @@
     function listenToCurrencyAndChart() {
       onSnapshot(doc(db, "currency_config", "main"), (snap) => {
         const per100 = snap.exists() ? Number(snap.data().sypPer100Coins || 1000) : 1000;
+        currentSypPer100 = per100;
         const text = `كل 100 عملة حرش فون = ${per100} ليرة سورية`;
         document.getElementById("pinnedRateNote").textContent = text;
         document.getElementById("currentRateText").textContent = text;
+        updateTopupCalculator();
       });
 
       const q = query(collection(db, "price_history"), orderBy("timestamp", "asc"), limit(30));
@@ -914,6 +1183,7 @@
           const p = docSnap.data();
           const imgs = Array.isArray(p.images) && p.images.length ? p.images.slice(0, 3) : [""];
           const priceCoins = Number(p.priceCoins || 0);
+          const prodTitle = p.name || "منتج بدون اسم";
 
           const card = document.createElement("div");
           card.className = "prod-card";
@@ -925,10 +1195,13 @@
             : "";
 
           card.innerHTML = `
-            <img src="${imgs[0]}" class="prod-main-img" alt="${p.name || "منتج"}" />
+            <div class="img-wrap">
+              <img src="${imgs[0]}" class="prod-main-img" alt="${prodTitle}" />
+              ${imgs[0] ? `<span class="zoom-hint">تكبير 🔍</span>` : ""}
+            </div>
             ${thumbsHtml}
             <div class="prod-body">
-              <h3 class="prod-title">${p.name || "منتج بدون اسم"}</h3>
+              <h3 class="prod-title">${prodTitle}</h3>
               <p class="prod-desc">${p.description || ""}</p>
               <div class="prod-price">${priceCoins} عملة حرش فون</div>
               <button type="button" class="btn btn-gold buy-btn">شراء بالعملة</button>
@@ -936,6 +1209,14 @@
           `;
 
           const mainImgEl = card.querySelector(".prod-main-img");
+          const imgWrapEl = card.querySelector(".img-wrap");
+
+          imgWrapEl.addEventListener("click", () => {
+            if (mainImgEl.src) {
+              openLightbox(mainImgEl.src, prodTitle);
+            }
+          });
+
           card.querySelectorAll(".thumb").forEach((th) => {
             th.addEventListener("click", () => {
               mainImgEl.src = th.src;
@@ -945,7 +1226,7 @@
           });
 
           card.querySelector(".buy-btn").addEventListener("click", () => {
-            buyProduct(docSnap.id, p.name, priceCoins);
+            buyProduct(docSnap.id, prodTitle, priceCoins);
           });
 
           grid.appendChild(card);
@@ -1008,6 +1289,8 @@
         }
       }
     }
+
+    updateTopupCalculator();
   </script>
 </body>
 </html>
