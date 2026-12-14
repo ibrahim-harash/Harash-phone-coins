@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حرش فون - متجر العملة والمنتجات</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #141822;
+      --card-2: #1b2130;
+      --gold: #f5b942;
+      --gold-dark: #c98d18;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --border: rgba(245, 185, 66, 0.22);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 13, 18, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), #ff7b00);
+      color: #0b0d12;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      border: 2px solid var(--gold);
+    }
+    .user-meta { line-height: 1.3; }
+    .user-name { font-weight: 700; font-size: 15px; }
+    .user-balance { color: var(--gold); font-weight: 800; font-size: 13px; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .btn-gold { background: var(--gold); color: #0b0d12; }
+    .btn-gold:hover { background: var(--gold-dark); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* شاشة الدخول الإلزامية */
+    #authScreen {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 15, 0.98);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--card-2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .auth-tab {
+      padding: 9px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--gold);
+      color: #0b0d12;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .msg.err { color: var(--red); }
+    .msg.ok { color: var(--green); }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 22px;
+    }
+    .rate-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .rate-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .chart-wrap {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 16px;
+    }
+    .prod-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .prod-main-img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      background: var(--card-2);
+    }
+    .thumbs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px 0;
+    }
+    .thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+    }
+    .thumb.active { border-color: var(--gold); }
+    .prod-body {
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+    }
+    .prod-title { margin: 0; font-size: 16px; font-weight: 800; }
+    .prod-desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .prod-price {
+      margin-top: auto;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card-2);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 12px;
+      z-index: 300;
+      display: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة الدخول الإلزامية -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <h2 style="margin:0 0 6px; text-align:center; color:var(--gold);">حرش فون</h2>
+      <p style="margin:0 0 16px; text-align:center; color:var(--muted); font-size:13px;">
+        سجّل دخولك أو أنشئ حساباً لمتابعة عملة حرش فون وشراء المنتجات
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin">تسجيل الدخول</button>
+        <button type="button" class="auth-tab" id="tabSignup">حساب جديد</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field">
+          <label>اسم المستخدم (بالإنجليزية بدون فراغات)</label>
+          <input type="text" id="usernameInput" placeholder="مثال: ahmed_99" required />
+        </div>
+        <div class="field">
+          <label>كلمة السر</label>
+          <input type="password" id="passwordInput" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%; padding:11px;" id="authSubmitBtn">
+          دخول
+        </button>
+        <div class="msg" id="authMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي: أيقونة الحساب أعلى اليسار + الرصيد + رابط الأدمن -->
+  <header class="topbar">
+    <div class="user-box">
+      <div class="avatar" id="userAvatar">ح</div>
+      <div class="user-meta">
+        <div class="user-name" id="displayUsername">جاري التحميل...</div>
+        <div class="user-balance" id="displayBalance">الرصيد: 0 عملة حرش فون</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <a href="admin.html" class="btn btn-outline">لوحة الأدمن</a>
+      <button type="button" class="btn btn-outline" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- لوحة المخطط البياني لسعر العملة -->
+    <section class="panel">
+      <div class="rate-header">
+        <div>
+          <h2 style="margin:0 0 4px; font-size:18px;">مؤشر سعر عملة حرش فون</h2>
+          <div style="color:var(--muted); font-size:13px;" id="rateChangeText">متابعة حركة القيمة اليومية</div>
+        </div>
+        <div class="rate-val" id="currentRateText">100 عملة = 1000 ل.س جديدة</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </section>
+
+    <!-- المنتجات المعروضة بسعر عملة حرش فون فقط -->
+    <section>
+      <div class="section-title">
+        <span>منتجات حرش فون</span>
+        <span style="font-size:13px; color:var(--muted);">الأسعار بعملة حرش فون</span>
+      </div>
+      <div class="grid" id="productsGrid"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      addDoc,
+      collection,
+      onSnapshot,
+      query,
+      orderBy,
+      limit,
+      increment,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCHH51wBNe9BwDrZsmQerXwRznDtg_Fj3A",
+      authDomain: "harash-phone-a97b0.firebaseapp.com",
+      projectId: "harash-phone-a97b0",
+      storageBucket: "harash-phone-a97b0.firebasestorage.app",
+      messagingSenderId: "238930420434",
+      appId: "1:238930420434:web:63a62071a79abf72de430b",
+      measurementId: "G-KB0BYQ4F0S"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let isSignupMode = false;
+    let currentUserData = null;
+    let chartInstance = null;
+
+    const authScreen = document.getElementById("authScreen");
+    const authForm = document.getElementById("authForm");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabSignup = document.getElementById("tabSignup");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authMsg = document.getElementById("authMsg");
+    const toastBox = document.getElementById("toastBox");
+
+    function showToast(text) {
+      toastBox.textContent = text;
+      toastBox.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { toastBox.style.display = "none"; }, 3000);
+    }
+
+    function usernameToInternalEmail(username) {
+      const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      return `${clean}@harashphone.local`;
+    }
+
+    tabLogin.addEventListener("click", () => {
+      isSignupMode = false;
+      tabLogin.classList.add("active");
+      tabSignup.classList.remove("active");
+      authSubmitBtn.textContent = "دخول";
+      authMsg.textContent = "";
+    });
+
+    tabSignup.addEventListener("click", () => {
+      isSignupMode = true;
+      tabSignup.classList.add("active");
+      tabLogin.classList.remove("active");
+      authSubmitBtn.textContent = "إنشاء حساب";
+      authMsg.textContent = "";
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authMsg.className = "msg";
+      authMsg.textContent = "جاري المعالجة...";
+
+      const rawUser = document.getElementById("usernameInput").value.trim().toLowerCase();
+      const pass = document.getElementById("passwordInput").value;
+
+      if (!/^[a-z0-9._-]{3,24}$/.test(rawUser)) {
+        authMsg.className = "msg err";
+        authMsg.textContent = "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً إنجليزياً أو أرقاماً بدون فراغات.";
+        return;
+      }
+
+      const internalEmail = usernameToInternalEmail(rawUser);
+
+      try {
+        if (isSignupMode) {
+          const userRef = doc(db, "users", rawUser);
+          const existing = await getDoc(userRef);
+          if (existing.exists()) {
+            authMsg.className = "msg err";
+            authMsg.textContent = "اسم المستخدم محجوز مسبقاً، اختر اسماً آخر.";
+            return;
+          }
+          const cred = await createUserWithEmailAndPassword(auth, internalEmail, pass);
+          await setDoc(userRef, {
+            uid: cred.user.uid,
+            username: rawUser,
+            balance: 0,
+            createdAt: serverTimestamp()
+          });
+          authMsg.className = "msg ok";
+          authMsg.textContent = "تم إنشاء الحساب وحفظه بنجاح!";
+        } else {
+          await signInWithEmailAndPassword(auth, internalEmail, pass);
+          authMsg.className = "msg ok";
+          authMsg.textContent = "تم تسجيل الدخول بنجاح!";
+        }
+      } catch (err) {
+        authMsg.className = "msg err";
+        authMsg.textContent = "خطأ في اسم المستخدم أو كلمة السر.";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        authScreen.style.display = "flex";
+        currentUserData = null;
+        return;
+      }
+
+      authScreen.style.display = "none";
+
+      // إذا كان الأدمن سجل دخول عبر الإيميل المباشر
+      if (user.email === "harash@gmail.com") {
+        const adminRef = doc(db, "users", "admin_harash");
+        const snap = await getDoc(adminRef);
+        if (!snap.exists()) {
+          await setDoc(adminRef, {
+            uid: user.uid,
+            username: "harash_admin",
+            balance: 0,
+            createdAt: serverTimestamp()
+          });
+        }
+        listenToUserDoc("admin_harash");
+      } else {
+        const username = (user.email || "").split("@")[0];
+        listenToUserDoc(username);
+      }
+
+      listenToCurrencyAndChart();
+      listenToProducts();
+    });
+
+    function listenToUserDoc(username) {
+      const userRef = doc(db, "users", username);
+      onSnapshot(userRef, (snap) => {
+        if (!snap.exists()) return;
+        currentUserData = { id: snap.id, ...snap.data() };
+        const name = currentUserData.username || username;
+        const bal = Number(currentUserData.balance || 0);
+        document.getElementById("userAvatar").textContent = name.charAt(0).toUpperCase();
+        document.getElementById("displayUsername").textContent = `@${name}`;
+        document.getElementById("displayBalance").textContent = `الرصيد: ${bal} عملة حرش فون`;
+      });
+    }
+
+    function listenToCurrencyAndChart() {
+      onSnapshot(doc(db, "currency_config", "main"), (snap) => {
+        const per100 = snap.exists() ? Number(snap.data().sypPer100Coins || 1000) : 1000;
+        document.getElementById("currentRateText").textContent = `100 عملة = ${per100} ل.س جديدة`;
+      });
+
+      const q = query(collection(db, "price_history"), orderBy("timestamp", "asc"), limit(30));
+      onSnapshot(q, (snapshot) => {
+        const labels = [];
+        const values = [];
+        snapshot.forEach((d) => {
+          const item = d.data();
+          const dt = item.timestamp?.toDate ? item.timestamp.toDate() : new Date();
+          labels.push(`${dt.getMonth() + 1}/${dt.getDate()}`);
+          values.push(Number(item.price || 1000));
+        });
+
+        if (labels.length === 0) {
+          labels.push("اليوم");
+          values.push(1000);
+        }
+
+        if (values.length >= 2) {
+          const last = values[values.length - 1];
+          const prev = values[values.length - 2];
+          const diff = last - prev;
+          const pct = prev ? ((diff / prev) * 100).toFixed(1) : 0;
+          const el = document.getElementById("rateChangeText");
+          if (diff >= 0) {
+            el.style.color = "#22c55e";
+            el.textContent = `ارتفاع بمقدار +${diff} ل.س جديدة لكل 100 عملة (${pct >= 0 ? "+" : ""}${pct}%)`;
+          } else {
+            el.style.color = "#ef4444";
+            el.textContent = `انخفاض بمقدار ${diff} ل.س جديدة لكل 100 عملة (${pct}%)`;
+          }
+        }
+
+        renderChart(labels, values);
+      });
+    }
+
+    function renderChart(labels, data) {
+      const ctx = document.getElementById("priceChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "قيمة 100 عملة حرش فون (ل.س جديدة)",
+            data,
+            borderColor: "#f5b942",
+            backgroundColor: "rgba(245, 185, 66, 0.16)",
+            borderWidth: 3,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointBackgroundColor: "#f5b942"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#f8fafc" } }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } }
+          }
+        }
+      });
+    }
+
+    function listenToProducts() {
+      const grid = document.getElementById("productsGrid");
+      const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+
+      onSnapshot(q, (snapshot) => {
+        grid.innerHTML = "";
+        if (snapshot.empty) {
+          grid.innerHTML = `<p style="color:var(--muted);">لا توجد منتجات معروضة حالياً.</p>`;
+          return;
+        }
+
+        snapshot.forEach((docSnap) => {
+          const p = docSnap.data();
+          const imgs = Array.isArray(p.images) && p.images.length ? p.images.slice(0, 3) : [""];
+          const priceCoins = Number(p.priceCoins || 0);
+
+          const card = document.createElement("div");
+          card.className = "prod-card";
+
+          const thumbsHtml = imgs.length > 1
+            ? `<div class="thumbs">${imgs.map((url, idx) =>
+                `<img src="${url}" class="thumb ${idx === 0 ? "active" : ""}" data-idx="${idx}" />`
+              ).join("")}</div>`
+            : "";
+
+          card.innerHTML = `
+            <img src="${imgs[0]}" class="prod-main-img" alt="${p.name || "منتج"}" />
+            ${thumbsHtml}
+            <div class="prod-body">
+              <h3 class="prod-title">${p.name || "منتج بدون اسم"}</h3>
+              <p class="prod-desc">${p.description || ""}</p>
+              <div class="prod-price">${priceCoins} عملة حرش فون</div>
+              <button type="button" class="btn btn-gold buy-btn">شراء بالعملة</button>
+            </div>
+          `;
+
+          const mainImgEl = card.querySelector(".prod-main-img");
+          card.querySelectorAll(".thumb").forEach((th) => {
+            th.addEventListener("click", () => {
+              mainImgEl.src = th.src;
+              card.querySelectorAll(".thumb").forEach((x) => x.classList.remove("active"));
+              th.classList.add("active");
+            });
+          });
+
+          card.querySelector(".buy-btn").addEventListener("click", () => {
+            buyProduct(docSnap.id, p.name, priceCoins);
+          });
+
+          grid.appendChild(card);
+        });
+      });
+    }
+
+    async function buyProduct(productId, productName, priceCoins) {
+      if (!currentUserData) return;
+      const currentBal = Number(currentUserData.balance || 0);
+      if (currentBal < priceCoins) {
+        showToast("رصيدك من عملة حرش فون غير كافٍ لشراء هذا المنتج.");
+        return;
+      }
+
+      try {
+        const userRef = doc(db, "users", currentUserData.id);
+        await updateDoc(userRef, {
+          balance: increment(-priceCoins),
+          updatedAt: serverTimestamp()
+        });
+        await addDoc(collection(db, "orders"), {
+          userId: currentUserData.id,
+          username: currentUserData.username,
+          productId,
+          productName,
+          priceCoins,
+          status: "new",
+          createdAt: serverTimestamp()
+        });
+        showToast(`تم شراء "${productName}" بنجاح وخصم ${priceCoins} عملة!`);
+      } catch (err) {
+        showToast("حدث خطأ أثناء تنفيذ عملية الشراء.");
+      }
+    }
+  </script>
+</body>
+</html>
