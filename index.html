@@ -603,7 +603,7 @@
       </div>
 
       <p style="margin:0; color:var(--text); font-size:14px; line-height:1.7;">
-        مرحباً بك في منصة <strong>حرش فون</strong>؛ المكان المخصص لإدارة رصيدك من <strong>عملة حرش فون</strong>، ومتابعة أسعار المنتجات، وإتمام الشراء بسرعة وسهولة.
+        مرحباً بك في منصة <strong>حرش فون</strong>؛ المكان المخصص لإدارة رصيدك من <strong>عملة حرش فون</strong>، ومتابعة مبيعات العملة اليومية، وإتمام الشراء بسرعة وسهولة.
       </p>
 
       <div class="about-grid">
@@ -709,17 +709,18 @@
       <div class="grid" id="productsGrid"></div>
     </section>
 
+    <!-- القسم الثالث: المؤشر البياني لعدد عملات حرش فون المبيعة اليوم -->
     <section id="chart" class="section-block panel">
       <div class="section-heading">
-        <h2>القسم الثالث: المؤشر البياني لسعر عملة حرش فون</h2>
-        <span class="section-badge">تحديث مباشر</span>
+        <h2>القسم الثالث: المؤشر البياني لمبيعات عملة حرش فون اليوم</h2>
+        <span class="section-badge">مبيعات اليوم</span>
       </div>
 
       <div class="rate-header">
         <div>
-          <div style="color:var(--muted); font-size:13px;" id="rateChangeText">متابعة حركة القيمة اليومية</div>
+          <div style="color:var(--muted); font-size:13px;" id="todaySalesSubText">إجمالي عملات حرش فون المبيعة خلال اليوم</div>
         </div>
-        <div class="rate-val" id="currentRateText">100 عملة = 1000 ليرة سورية</div>
+        <div class="rate-val" id="todaySoldCoinsText">مبيعات اليوم: 0 عملة حرش فون</div>
       </div>
 
       <div class="chart-wrap">
@@ -763,6 +764,7 @@
       orderBy,
       limit,
       runTransaction,
+      increment,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
@@ -811,6 +813,14 @@
     const imageLightbox = document.getElementById("imageLightbox");
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxTitle = document.getElementById("lightboxTitle");
+
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
 
     function openLightbox(src, title) {
       if (!src) return;
@@ -1141,7 +1151,7 @@
       listenToUserDoc(user.uid, user.email || "");
       if (!listenersStarted) {
         listenersStarted = true;
-        listenToCurrencyAndChart();
+        listenToCurrencyAndTodaySalesChart();
         listenToProducts();
       }
     });
@@ -1159,46 +1169,43 @@
       });
     }
 
-    function listenToCurrencyAndChart() {
+    function listenToCurrencyAndTodaySalesChart() {
       onSnapshot(doc(db, "currency_config", "main"), (snap) => {
         const per100 = snap.exists() ? Number(snap.data().sypPer100Coins || 1000) : 1000;
         currentSypPer100 = per100;
         const text = `كل 100 عملة حرش فون = ${per100} ليرة سورية`;
         document.getElementById("pinnedRateNote").textContent = text;
-        document.getElementById("currentRateText").textContent = text;
         updateTopupCalculator();
       });
 
-      const q = query(collection(db, "price_history"), orderBy("timestamp", "asc"), limit(30));
+      const q = query(collection(db, "daily_sales"), orderBy("dateKey", "asc"), limit(14));
       onSnapshot(q, (snapshot) => {
+        const todayKey = getTodayKey();
         const labels = [];
         const values = [];
+        let todaySold = 0;
+
         snapshot.forEach((d) => {
           const item = d.data();
-          const dt = item.timestamp?.toDate ? item.timestamp.toDate() : new Date();
-          labels.push(`${dt.getMonth() + 1}/${dt.getDate()}`);
-          values.push(Number(item.price || 1000));
+          const key = item.dateKey || d.id;
+          const sold = Number(item.soldCoins || 0);
+          labels.push(key === todayKey ? `اليوم (${key.slice(5)})` : key.slice(5));
+          values.push(sold);
+          if (key === todayKey) {
+            todaySold = sold;
+          }
         });
 
-        if (labels.length === 0) {
-          labels.push("اليوم");
-          values.push(1000);
+        if (!labels.some((l) => l.startsWith("اليوم"))) {
+          labels.push(`اليوم (${todayKey.slice(5)})`);
+          values.push(todaySold);
         }
 
-        if (values.length >= 2) {
-          const last = values[values.length - 1];
-          const prev = values[values.length - 2];
-          const diff = last - prev;
-          const pct = prev ? ((diff / prev) * 100).toFixed(1) : 0;
-          const el = document.getElementById("rateChangeText");
-          if (diff >= 0) {
-            el.style.color = "#22c55e";
-            el.textContent = `ارتفاع بمقدار +${diff} ليرة سورية لكل 100 عملة (${pct >= 0 ? "+" : ""}${pct}%)`;
-          } else {
-            el.style.color = "#ef4444";
-            el.textContent = `انخفاض بمقدار ${diff} ليرة سورية لكل 100 عملة (${pct}%)`;
-          }
-        }
+        document.getElementById("todaySoldCoinsText").textContent = `مبيعات اليوم: ${todaySold} عملة حرش فون`;
+        document.getElementById("todaySalesSubText").textContent =
+          todaySold > 0
+            ? `تم بيع ${todaySold} عملة حرش فون اليوم`
+            : "لم تُسجل مبيعات عملات بعد لليوم الحالي";
 
         renderChart(labels, values);
       });
@@ -1209,19 +1216,16 @@
       if (chartInstance) chartInstance.destroy();
 
       chartInstance = new Chart(ctx, {
-        type: "line",
+        type: "bar",
         data: {
           labels,
           datasets: [{
-            label: "قيمة 100 عملة حرش فون (ليرة سورية)",
+            label: "عدد عملات حرش فون المبيعة",
             data,
             borderColor: "#f5b942",
-            backgroundColor: "rgba(245, 185, 66, 0.16)",
-            borderWidth: 3,
-            fill: true,
-            tension: 0.35,
-            pointRadius: 4,
-            pointBackgroundColor: "#f5b942"
+            backgroundColor: "rgba(245, 185, 66, 0.35)",
+            borderWidth: 2,
+            borderRadius: 8
           }]
         },
         options: {
@@ -1232,7 +1236,11 @@
           },
           scales: {
             x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } }
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#94a3b8", precision: 0 },
+              grid: { color: "rgba(255,255,255,0.06)" }
+            }
           }
         }
       });
@@ -1310,6 +1318,8 @@
       if (cost <= 0) return;
 
       const userRef = doc(db, "users", auth.currentUser.uid);
+      const todayKey = getTodayKey();
+      const dailySalesRef = doc(db, "daily_sales", todayKey);
 
       try {
         let orderId = "";
@@ -1337,6 +1347,12 @@
             status: "pending_whatsapp",
             createdAt: serverTimestamp()
           });
+
+          transaction.set(dailySalesRef, {
+            dateKey: todayKey,
+            soldCoins: increment(cost),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
         });
 
         showToast(`تم خصم ${cost} عملة وجاري فتح واتساب لتأكيد الطلب...`);
@@ -1361,6 +1377,7 @@
     }
 
     updateTopupCalculator();
+    renderReceiptSummary();
   </script>
 </body>
 </html>
