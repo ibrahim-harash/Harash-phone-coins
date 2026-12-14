@@ -13,11 +13,12 @@
       --card-2: #1b2130;
       --gold: #f5b942;
       --gold-dark: #c98d18;
+      --orange: #ff7b00;
       --text: #f8fafc;
       --muted: #94a3b8;
       --green: #22c55e;
       --red: #ef4444;
-      --border: rgba(245, 185, 66, 0.22);
+      --border: rgba(245, 185, 66, 0.25);
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; scroll-behavior: smooth; }
     body {
@@ -49,7 +50,7 @@
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--gold), #ff7b00);
+      background: linear-gradient(135deg, var(--gold), var(--orange));
       color: #0b0d12;
       font-weight: 800;
       display: grid;
@@ -186,7 +187,49 @@
       border: 1px solid rgba(255,255,255,0.08);
     }
 
-    /* شرح مفصل عن الموقع في الصفحة الرئيسية */
+    /* ملاحظة كبيرة وبارزة بأول الصفحة الرئيسية + شعار العملة */
+    .big-rate-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.18), rgba(255, 123, 0, 0.12));
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 28px rgba(245, 185, 66, 0.12);
+    }
+    .coin-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .coin-svg-wrap {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 14px rgba(245, 185, 66, 0.35));
+    }
+    .big-rate-title {
+      font-size: 12px;
+      color: var(--gold);
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .big-rate-value {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .big-rate-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
     .about-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -225,6 +268,10 @@
     @media (max-width: 640px) {
       .shamcash-banner {
         grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .coin-hero {
+        flex-direction: column;
         text-align: center;
       }
       .action-row {
@@ -405,29 +452,55 @@
 
   <main class="container">
 
-    <!-- القسم الأول: الصفحة الرئيسية (شرح مفصل عن الموقع + شحن شام كاش) -->
+    <!-- القسم الأول: الصفحة الرئيسية (ملاحظة كبيرة أولاً + شرح مفصل + شحن شام كاش) -->
     <section id="home" class="section-block panel">
       <div class="section-heading">
-        <h1>القسم الأول: الصفحة الرئيسية — مرحباً بك في حرش فون</h1>
+        <h1>القسم الأول: الصفحة الرئيسية — حرش فون</h1>
         <span class="section-badge">منصة العملة والمنتجات</span>
       </div>
 
+      <!-- ملاحظة كبيرة أولاً مع صورة/شعار عملة حرش فون -->
+      <div class="big-rate-banner">
+        <div class="coin-hero">
+          <div class="coin-svg-wrap" aria-label="عملة حرش فون">
+            <svg viewBox="0 0 100 100" width="68" height="68" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="coinGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffe082" />
+                  <stop offset="55%" stop-color="#f5b942" />
+                  <stop offset="100%" stop-color="#c97a10" />
+                </linearGradient>
+              </defs>
+              <circle cx="50" cy="50" r="46" fill="url(#coinGoldGrad)" stroke="#fff3c4" stroke-width="3" />
+              <circle cx="50" cy="50" r="37" fill="#141822" stroke="#f5b942" stroke-width="2.5" stroke-dasharray="5 3" />
+              <text x="50" y="45" text-anchor="middle" fill="#f5b942" font-size="18" font-weight="900">HP</text>
+              <text x="50" y="66" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">حرش فون</text>
+            </svg>
+          </div>
+          <div>
+            <div class="big-rate-title">ملاحظة هامة — تسعيرة عملة حرش فون</div>
+            <div class="big-rate-value" id="pinnedRateNote">كل 100 عملة حرش فون = 1000 ليرة سورية</div>
+            <div class="big-rate-sub">تُستخدم عملة حرش فون لشراء منتجات المتجر مباشرة بخصم فوري من رصيد حسابك</div>
+          </div>
+        </div>
+      </div>
+
       <p style="margin:0; color:var(--text); font-size:14px; line-height:1.7;">
-        منصة <strong>حرش فون</strong> تتيح لك امتلاك وإدارة رصيدك من <strong>عملة حرش فون</strong> الرقمية الخاصة بالمتجر، ومتابعة تغيّر قيمتها باستمرار، واستخدام رصيدك لشراء المنتجات مباشرة بخصم فوري وتأكيد فوري عبر واتساب.
+        مرحباً بك في منصة <strong>حرش فون</strong>؛ المكان المخصص لإدارة رصيدك من <strong>عملة حرش فون</strong>، ومتابعة أسعار المنتجات، وإتمام الشراء بسرعة وسهولة.
       </p>
 
       <div class="about-grid">
         <div class="info-box">
           <h3>1. حساب دائم ومحفوظ</h3>
-          <p>أنشئ حسابك بإيميلك وكلمة السر ليبقى ملفك ورصيدك محفوظين بشكل دائم في قاعدة البيانات دون ضياع.</p>
+          <p>سجّل بإيميلك وكلمة السر ليبقى حسابك ورصيدك محفوظين بشكل دائم في قاعدة البيانات دون ضياع.</p>
         </div>
         <div class="info-box">
           <h3>2. شحن رصيد العملة</h3>
-          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أرسل تأكيد التحويل على واتساب لإضافة العملات إلى حسابك.</p>
+          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أكّد التحويل على واتساب ليتم شحن رصيدك.</p>
         </div>
         <div class="info-box">
           <h3>3. شراء فوري بالعملة</h3>
-          <p>اختر المنتج المناسب من قسم المنتجات، وسوف يُخصم السعر من رصيدك مباشرة وتُفتح رسالة الطلب الجاهزة على واتساب.</p>
+          <p>اختر أي منتج من قسم المنتجات، وسوف يُخصم السعر من رصيدك فوراً وتُفتح رسالة الطلب على واتساب.</p>
         </div>
       </div>
 
@@ -473,7 +546,7 @@
         <div>
           <div style="color:var(--muted); font-size:13px;" id="rateChangeText">متابعة حركة القيمة اليومية</div>
         </div>
-        <div class="rate-val" id="currentRateText">100 عملة = 1000 ل.س جديدة</div>
+        <div class="rate-val" id="currentRateText">100 عملة = 1000 ليرة سورية</div>
       </div>
 
       <div class="chart-wrap">
@@ -676,7 +749,7 @@
       if (!snap.exists()) {
         await setDoc(userRef, {
           uid: user.uid,
-          email: user.email || "",
+          email: (user.email || "").toLowerCase(),
           balance: 0,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
@@ -704,7 +777,9 @@
     function listenToCurrencyAndChart() {
       onSnapshot(doc(db, "currency_config", "main"), (snap) => {
         const per100 = snap.exists() ? Number(snap.data().sypPer100Coins || 1000) : 1000;
-        document.getElementById("currentRateText").textContent = `100 عملة = ${per100} ل.س جديدة`;
+        const text = `كل 100 عملة حرش فون = ${per100} ليرة سورية`;
+        document.getElementById("pinnedRateNote").textContent = text;
+        document.getElementById("currentRateText").textContent = text;
       });
 
       const q = query(collection(db, "price_history"), orderBy("timestamp", "asc"), limit(30));
@@ -731,10 +806,10 @@
           const el = document.getElementById("rateChangeText");
           if (diff >= 0) {
             el.style.color = "#22c55e";
-            el.textContent = `ارتفاع بمقدار +${diff} ل.س جديدة لكل 100 عملة (${pct >= 0 ? "+" : ""}${pct}%)`;
+            el.textContent = `ارتفاع بمقدار +${diff} ليرة سورية لكل 100 عملة (${pct >= 0 ? "+" : ""}${pct}%)`;
           } else {
             el.style.color = "#ef4444";
-            el.textContent = `انخفاض بمقدار ${diff} ل.س جديدة لكل 100 عملة (${pct}%)`;
+            el.textContent = `انخفاض بمقدار ${diff} ليرة سورية لكل 100 عملة (${pct}%)`;
           }
         }
 
@@ -751,7 +826,7 @@
         data: {
           labels,
           datasets: [{
-            label: "قيمة 100 عملة حرش فون (ل.س جديدة)",
+            label: "قيمة 100 عملة حرش فون (ليرة سورية)",
             data,
             borderColor: "#f5b942",
             backgroundColor: "rgba(245, 185, 66, 0.16)",
