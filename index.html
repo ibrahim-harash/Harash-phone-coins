@@ -749,7 +749,7 @@
     }
 
     async function buyProduct(productId, productName, priceCoins) {
-      if (!currentUserData) return;
+      if (!currentUserData || !auth.currentUser) return;
       const cost = Number(priceCoins || 0);
       if (cost <= 0) return;
 
@@ -773,6 +773,7 @@
           const newOrderRef = doc(collection(db, "orders"));
           orderId = newOrderRef.id;
           transaction.set(newOrderRef, {
+            uid: auth.currentUser.uid,
             userId: currentUserData.id,
             username: currentUserData.username,
             productId,
