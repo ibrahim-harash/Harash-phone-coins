@@ -352,7 +352,6 @@
       object-fit: contain;
     }
 
-    /* شبكة المنتجات: 3 منتجات في السطر الواحد */
     .grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -430,7 +429,6 @@
       color: var(--gold);
     }
 
-    /* نافذة تكبير صورة المنتج */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -673,7 +671,6 @@
       </form>
     </section>
 
-    <!-- القسم الثاني: المنتجات (3 منتجات في كل سطر + تكبير الصورة) -->
     <section id="products" class="section-block">
       <div class="section-heading">
         <h2>القسم الثاني: المنتجات</h2>
@@ -702,7 +699,6 @@
 
   </main>
 
-  <!-- نافذة تكبير صورة المنتج -->
   <div class="lightbox" id="imageLightbox" aria-hidden="true">
     <div class="lightbox-box">
       <div class="lightbox-top">
@@ -890,26 +886,18 @@
         `• كمية العملات المطلوبة: ${coins} عملة حرش فون\n` +
         `• القيمة المقابلة: ${totalSyp} ليرة سورية (كل 100 عملة = ${currentSypPer100} ل.س)\n` +
         `• حساب شام كاش المحوّل إليه: ${SHAMCASH_ADDRESS}\n` +
-        `• مرفق صورة إيصال التحويل`;
+        `• سأرفق صورة إيصال التحويل الآن`;
 
       try {
-        if (navigator.canShare && navigator.canShare({ files: [selectedReceiptFile] })) {
-          await navigator.share({
-            title: "طلب شحن عملة حرش فون",
-            text: msgText,
-            files: [selectedReceiptFile]
-          });
-          topupMsg.className = "msg ok";
-          topupMsg.textContent = "تم فتح قائمة المشاركة لإرسال الطلب مع صورة الإيصال إلى واتساب.";
-          return;
-        }
-      } catch (shareErr) {
-        if (shareErr?.name === "AbortError") return;
-      }
+        await navigator.clipboard.writeText(msgText);
+      } catch {}
 
       topupMsg.className = "msg ok";
-      topupMsg.textContent = "تم تجهيز رسالة الطلب على واتساب؛ أرفق صورة الإيصال المحفوظة من جهازك داخل المحادثة.";
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`, "_blank");
+      topupMsg.textContent = "جاري فتح واتساب... أرفق صورة الإيصال داخل المحادثة وأرسل الطلب.";
+      showToast("تم نسخ تفاصيل الطلب وجاري فتح واتساب");
+
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
+      window.open(waUrl, "_blank");
     });
 
     if (window.QRCode && qrCanvas) {
