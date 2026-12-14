@@ -332,11 +332,11 @@
     }
     .calc-line:last-child { margin-bottom: 0; }
     .calc-val { color: var(--gold); font-weight: 900; font-size: 16px; }
-    .receipt-preview-box {
+    .pdf-status-box {
       background: var(--card-2);
       border: 1px dashed rgba(245, 185, 66, 0.4);
       border-radius: 12px;
-      padding: 12px;
+      padding: 16px;
       text-align: center;
       min-height: 160px;
       display: flex;
@@ -345,11 +345,14 @@
       justify-content: center;
       gap: 8px;
     }
-    .receipt-img {
-      max-width: 100%;
-      max-height: 210px;
+    .pdf-badge {
+      background: rgba(245, 185, 66, 0.14);
+      color: var(--gold);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      object-fit: contain;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 13px;
     }
     .topup-note {
       background: rgba(245, 185, 66, 0.08);
@@ -610,7 +613,7 @@
         </div>
         <div class="info-box">
           <h3>2. شحن رصيد العملة</h3>
-          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أرسل طلب الشحن مع صورة الإيصال على واتساب.</p>
+          <p>حوّل المبلغ المطلوب عبر شام كاش باستخدام الباركود أو العنوان أدناه، ثم أرسل طلب الشحن مع ملف PDF الإيصال أو كود الإيصال على واتساب.</p>
         </div>
         <div class="info-box">
           <h3>3. شراء فوري بالعملة</h3>
@@ -643,7 +646,7 @@
     <section id="topup" class="section-block panel">
       <div class="section-heading">
         <h2>قسم شحن عملة حرش فون</h2>
-        <span class="section-badge">تحديد الكمية + إرفاق إيصال شام كاش + واتساب</span>
+        <span class="section-badge">تحديد الكمية + ملف PDF أو كود الإيصال + واتساب</span>
       </div>
 
       <div class="topup-grid">
@@ -654,8 +657,16 @@
           </div>
 
           <div class="field">
-            <label>اختر صورة إيصال تحويل شام كاش من جهازك</label>
-            <input type="file" id="receiptFileInput" accept="image/*" />
+            <label>رفع ملف PDF للإيصال (اختياري إذا أدخلت كود الإيصال)</label>
+            <input type="file" id="receiptPdfInput" accept=".pdf,application/pdf" />
+          </div>
+
+          <div class="field">
+            <label>كود الإيصال / رقم عملية التحويل (يمكن نسخه وإدراجه)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="receiptCodeInput" placeholder="أدخل أو الصق كود الإيصال هنا" />
+              <button type="button" class="btn btn-outline" id="copyReceiptCodeBtn">نسخ الكود</button>
+            </div>
           </div>
 
           <div class="calc-box">
@@ -670,7 +681,7 @@
           </div>
 
           <div class="topup-note">
-            عند الضغط على <strong>إرسال على واتساب</strong> سيتم فتح واتساب تلقائياً برسالة الطلب جاهزة، ثم اضغط أيقونة الإرفاق في واتساب لاختيار صورة الإيصال التي حددتها.
+            عند الضغط على <strong>إرسال طلب الشحن على واتساب</strong> سيتم فتح واتساب تلقائياً برسالة الطلب متضمنة كود الإيصال واسم ملف PDF، ويمكنك إرفاق ملف PDF داخل المحادثة.
           </div>
 
           <div class="action-row">
@@ -684,8 +695,8 @@
           <div class="msg" id="topupMsg"></div>
         </div>
 
-        <div class="receipt-preview-box" id="receiptPreviewBox">
-          <div style="color:var(--muted); font-size:13px;">معاينة صورة إيصال شام كاش ستظهر هنا</div>
+        <div class="pdf-status-box" id="pdfStatusBox">
+          <div style="color:var(--muted); font-size:13px;">حالة ملف إيصال PDF وكود الإيصال ستظهر هنا</div>
         </div>
       </div>
     </section>
@@ -782,7 +793,7 @@
     let listenersStarted = false;
     let restoringCustomer = false;
     let currentSypPer100 = 1000;
-    let selectedReceiptFile = null;
+    let selectedReceiptPdf = null;
 
     const authScreen = document.getElementById("authScreen");
     const authForm = document.getElementById("authForm");
@@ -793,8 +804,9 @@
     const toastBox = document.getElementById("toastBox");
     const qrCanvas = document.getElementById("shamCashQrCanvas");
     const topupCoinsInput = document.getElementById("topupCoinsInput");
-    const receiptFileInput = document.getElementById("receiptFileInput");
-    const receiptPreviewBox = document.getElementById("receiptPreviewBox");
+    const receiptPdfInput = document.getElementById("receiptPdfInput");
+    const receiptCodeInput = document.getElementById("receiptCodeInput");
+    const pdfStatusBox = document.getElementById("pdfStatusBox");
     const topupMsg = document.getElementById("topupMsg");
     const imageLightbox = document.getElementById("imageLightbox");
     const lightboxImg = document.getElementById("lightboxImg");
@@ -853,13 +865,58 @@
       showToast._t = setTimeout(() => { toastBox.style.display = "none"; }, 3000);
     }
 
+    function renderReceiptSummary() {
+      const codeVal = receiptCodeInput.value.trim();
+      if (!selectedReceiptPdf && !codeVal) {
+        pdfStatusBox.innerHTML = `<div style="color:var(--muted); font-size:13px;">حالة ملف إيصال PDF وكود الإيصال ستظهر هنا</div>`;
+        return;
+      }
+      const sizeKb = selectedReceiptPdf ? `${Math.max(1, Math.round(selectedReceiptPdf.size / 1024))} KB` : "";
+      pdfStatusBox.innerHTML = `
+        ${selectedReceiptPdf ? `<div class="pdf-badge">📄 ${selectedReceiptPdf.name} (${sizeKb})</div>` : ""}
+        ${codeVal ? `<div style="font-size:13px; color:var(--green); font-weight:700;">كود الإيصال: ${codeVal}</div>` : ""}
+        <div style="font-size:12px; color:var(--muted);">جاهز للإرسال ضمن طلب الشحن</div>
+      `;
+    }
+
+    receiptPdfInput.addEventListener("change", () => {
+      const file = receiptPdfInput.files?.[0] || null;
+      if (file && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+        topupMsg.className = "msg err";
+        topupMsg.textContent = "يرجى اختيار ملف بصيغة PDF فقط.";
+        receiptPdfInput.value = "";
+        selectedReceiptPdf = null;
+        renderReceiptSummary();
+        return;
+      }
+      selectedReceiptPdf = file;
+      topupMsg.textContent = "";
+      renderReceiptSummary();
+    });
+
+    receiptCodeInput.addEventListener("input", renderReceiptSummary);
+
+    document.getElementById("copyReceiptCodeBtn").addEventListener("click", async () => {
+      const codeVal = receiptCodeInput.value.trim();
+      if (!codeVal) {
+        showToast("أدخل كود الإيصال أولاً لنسخه");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(codeVal);
+        showToast("تم نسخ كود الإيصال");
+      } catch {
+        showToast("تعذر النسخ التلقائي");
+      }
+    });
+
     function buildTopupMessage() {
       const coins = Number(topupCoinsInput.value || 0);
       const totalSyp = Math.round((coins / 100) * currentSypPer100);
       const userLabel = currentUserData?.email || auth.currentUser?.email || "زبون";
-      const receiptNote = selectedReceiptFile
-        ? `اسم ملف الإيصال: ${selectedReceiptFile.name}`
-        : "يرجى إرفاق صورة الإيصال في المحادثة";
+      const codeVal = receiptCodeInput.value.trim();
+      const pdfLine = selectedReceiptPdf ? `ملف PDF للإيصال: ${selectedReceiptPdf.name}` : "ملف PDF: غير مرفق";
+      const codeLine = codeVal ? `كود الإيصال: ${codeVal}` : "كود الإيصال: غير مدخل";
 
       return (
         `مرحباً حرش فون، أرغب بشحن رصيد عملة حرش فون:\n` +
@@ -867,7 +924,8 @@
         `• كمية العملات المطلوبة: ${coins} عملة حرش فون\n` +
         `• القيمة المقابلة: ${totalSyp} ليرة سورية (كل 100 عملة = ${currentSypPer100} ل.س)\n` +
         `• حساب شام كاش المحوّل إليه: ${SHAMCASH_ADDRESS}\n` +
-        `• ${receiptNote}`
+        `• ${codeLine}\n` +
+        `• ${pdfLine}`
       );
     }
 
@@ -879,23 +937,6 @@
     }
 
     topupCoinsInput.addEventListener("input", updateTopupCalculator);
-
-    receiptFileInput.addEventListener("change", () => {
-      const file = receiptFileInput.files?.[0] || null;
-      selectedReceiptFile = file;
-      if (!file) {
-        receiptPreviewBox.innerHTML = `<div style="color:var(--muted); font-size:13px;">معاينة صورة إيصال شام كاش ستظهر هنا</div>`;
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        receiptPreviewBox.innerHTML = `
-          <img src="${reader.result}" class="receipt-img" alt="إيصال شام كاش" />
-          <div style="font-size:12px; color:var(--green); font-weight:700;">تم اختيار الإيصال: ${file.name}</div>
-        `;
-      };
-      reader.readAsDataURL(file);
-    });
 
     document.getElementById("copyTopupTextBtn").addEventListener("click", async () => {
       const coins = Number(topupCoinsInput.value || 0);
@@ -925,12 +966,20 @@
         return;
       }
 
+      if (!selectedReceiptPdf && !receiptCodeInput.value.trim()) {
+        topupMsg.className = "msg err";
+        topupMsg.textContent = "يرجى إرفاق ملف PDF للإيصال أو إدخال كود الإيصال.";
+        return;
+      }
+
       const msgText = buildTopupMessage();
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
       window.open(waUrl, "_blank");
 
       topupMsg.className = "msg ok";
-      topupMsg.textContent = "تم فتح واتساب بالرسالة جاهزة؛ أرفق صورة الإيصال داخل المحادثة وأرسلها.";
+      topupMsg.textContent = selectedReceiptPdf
+        ? "تم فتح واتساب بالرسالة جاهزة؛ أرفق ملف PDF الإيصال داخل المحادثة وأرسل الطلب."
+        : "تم فتح واتساب بالرسالة وكود الإيصال جاهزين للإرسال.";
     });
 
     if (window.QRCode && qrCanvas) {
